@@ -9,7 +9,7 @@ urls = [
 ]
 
 # 本地保存文件路径
-save_path = 'cache/Shencs/vista'
+save_path = 'cache/vista'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

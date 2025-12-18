@@ -39,7 +39,7 @@ def scrape_a_tags(url):
 url = "https://www.ustc.edu.cn/yxjs.htm"
 a_tags_dict = scrape_a_tags(url)
 import json
-with open('tag_a.json', 'w', encoding='utf-8') as f:
+with open('jxjs.json', 'w', encoding='utf-8') as f:
     json.dump(a_tags_dict, f, ensure_ascii=False, indent=4)
 # print(a_tags_dict)
 # if a_tags_dict:

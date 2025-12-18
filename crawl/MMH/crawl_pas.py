@@ -16,7 +16,7 @@ mpa_url = 'https://ustc-mpa.ustc.edu.cn/wdxz/list.htm'
 base_url = 'https://pas.ustc.edu.cn'
 
 # 目标保存路径
-save_path = 'cache/Shencs/pas'
+save_path = 'cache/pas'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

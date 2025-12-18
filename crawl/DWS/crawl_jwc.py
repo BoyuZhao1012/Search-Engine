@@ -9,7 +9,7 @@ urls = [
 ] + [f'https://www.teach.ustc.edu.cn/download/all/page/{i}' for i in range(2, 16)]
 
 # 目标保存路径
-save_path = 'cache/Shencs/teach'
+save_path = 'cache/teach'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

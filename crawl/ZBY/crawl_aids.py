@@ -13,7 +13,7 @@ page_url_templates = [
 ]
 
 # 目标保存路径
-save_path = 'cache/GMH/saids'
+save_path = 'cache/saids'
 
 # 确保保存路径存在
 os.makedirs(save_path, exist_ok=True)

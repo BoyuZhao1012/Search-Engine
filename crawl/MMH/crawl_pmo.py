@@ -10,7 +10,7 @@ urls = [
 ]
 
 # 目标保存路径
-save_path = 'cache/Shencs/pmo'
+save_path = 'cache/pmo'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

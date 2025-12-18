@@ -12,7 +12,7 @@ urls = [
 ]
 
 # 目标保存路径
-save_path = 'cache/Shencs/bme'
+save_path = 'cache/bme'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

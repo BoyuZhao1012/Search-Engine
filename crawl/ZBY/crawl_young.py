@@ -15,7 +15,7 @@ page_url_templates = [
 ]
 
 # 目标保存路径
-save_path = 'cache/GMH/young'
+save_path = 'cache/young'
 print(f"Saving articles to: {save_path}")
 os.makedirs(save_path, exist_ok=True)
 

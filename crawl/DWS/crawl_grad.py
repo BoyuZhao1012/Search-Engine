@@ -19,7 +19,7 @@ urls = [
 base_url = 'http://gradschool.ustc.edu.cn'
 
 # 本地保存文件路径
-save_path = 'cache/Shencs/grad'
+save_path = 'cache/grad'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

@@ -16,7 +16,7 @@ page_url_templates = [
 ]
 
 # 目标保存路径
-save_path = 'cache/GMH/cs'
+save_path = 'cache/cs'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

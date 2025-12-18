@@ -17,7 +17,7 @@ urls = [
 base_url = 'https://press.ustc.edu.cn'
 
 # 本地保存文件路径
-save_path = 'cache/Shencs/press'
+save_path = 'cache/press'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

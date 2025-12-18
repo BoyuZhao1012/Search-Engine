@@ -16,7 +16,7 @@ urls = [
 base_url = 'http://hf.cas.cn'
 
 # 目标保存路径
-save_path = 'cache/Shencs/hfcas'
+save_path = 'cache/hfcas'
 os.makedirs(save_path, exist_ok=True)
 
 def fetch_page(url):

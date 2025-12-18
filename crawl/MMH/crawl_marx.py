@@ -21,7 +21,7 @@ urls = [
 base_url = 'https://marx.ustc.edu.cn'
 
 # 目标保存路径
-save_path = 'cache/Shencs/marx'
+save_path = 'cache/marx'
 os.makedirs(save_path, exist_ok=True)
 
 # Selenium 的浏览器设置
