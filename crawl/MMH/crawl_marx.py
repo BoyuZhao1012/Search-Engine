@@ -35,7 +35,7 @@ def get_driver():
         "download.prompt_for_download": False,  # 禁用下载提示
         "plugins.always_open_pdf_externally": True  # 禁用内置PDF查看器
     })
-    service = Service("/usr/local/bin/chromedriver")  # 替换为 ChromeDriver 的路径
+    service = Service("/usr/bin/chromedriver")  # 替换为 ChromeDriver 的路径
     driver = webdriver.Chrome(service=service, options=options)
     return driver
 
