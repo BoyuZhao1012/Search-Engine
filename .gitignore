@@ -1,0 +1,38 @@
+# 缓存和临时文件
+cache/
+tmp/
+*.tmp
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# 系统文件
+Thumbs.db
+*.bak
+
+# HBase 和 Hadoop 数据
+tmp/hbase/
+tmp/zookeeper/
+
+# 数据文件（如果需要忽略）
+# data_raw/
+

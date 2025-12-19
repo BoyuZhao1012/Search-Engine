@@ -47,10 +47,15 @@ def save_file(file_url, title, save_path):
     下载并保存文件
     """
     try:
+        # 检查文件扩展名，跳过 mp4 文件
+        file_extension = file_url.split('.')[-1].lower() if '.' in file_url else ''
+        if file_extension == 'mp4':
+            print(f"跳过 mp4 文件: {title} -> {file_url}")
+            return
+        
         response = requests.get(file_url, stream=True)
         response.raise_for_status()
         
-        file_extension = file_url.split('.')[-1].lower()
         # 添加文件扩展名（如果标题没有扩展名）
         if not title.lower().endswith(('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.zip')):
             title = f"{title}.{file_extension}"
