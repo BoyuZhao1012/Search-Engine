@@ -39,6 +39,7 @@ def get_driver():
     
     # 使用 webdriver-manager 自动管理驱动
     service = Service(ChromeDriverManager().install())
+    #service = Service("/usr/bin/chromedriver") 
     driver = webdriver.Chrome(service=service, options=options)
     return driver
 
