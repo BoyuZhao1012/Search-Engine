@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件预览 - {{ file_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <img src="{{ url_for('static', filename='images/ustc.png') }}" alt="USTC" class="ustc-badge">
+    <div class="container">
+        <div class="preview-container">
+            <div class="preview-header">
+                <h1>{{ file_name }}</h1>
+                <div class="preview-actions">
+                    <a href="{{ url_for('download_file', file_path=file_path.replace('/', '|')) }}">下载文件</a>
+                    <a href="{{ url_for('index') }}">返回首页</a>
+                </div>
+            </div>
+            <div class="preview-content">{{ content }}</div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+</body>
+</html>
+

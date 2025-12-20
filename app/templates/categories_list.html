@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文档分类 - 中科大校内文档搜索引擎</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <img src="{{ url_for('static', filename='images/ustc.png') }}" alt="USTC" class="ustc-badge">
+    <div class="container">
+        <header class="header">
+            <h1 class="title">中科大校内文档搜索引擎</h1>
+            <p class="subtitle">文档分类列表</p>
+        </header>
+
+        <div class="back-link" style="margin-bottom: 20px;">
+            <a href="{{ url_for('index') }}">← 返回首页</a>
+        </div>
+
+        <div class="info-section">
+            <h2>所有文档分类</h2>
+            <p style="color: #666; margin-top: 10px;">共 {{ categories|length }} 个分类</p>
+            
+            <div class="categories-grid">
+                {% for category in categories %}
+                <div class="category-card">
+                    <a href="{{ url_for('category_page', category=category.en_name) }}">
+                        {{ category.zh_name }}
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+</body>
+</html>
+

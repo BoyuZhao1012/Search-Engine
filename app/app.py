@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask
 import os
 import sys
 
@@ -7,93 +7,46 @@ project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-# 使用相对导入或直接导入同目录模块
-try:
-    # 尝试相对导入（作为包的一部分时）
-    from .search import search_documents
-    from .template_filters import get_file_icon, highlight_text
-except ImportError:
-    # 如果相对导入失败，使用直接导入（直接运行脚本时）
-    from search import search_documents
-    from template_filters import get_file_icon, highlight_text
-
-from database.const import SEARCH_TOP_K
-
 # 获取当前文件所在目录（app 目录）
 basedir = os.path.dirname(os.path.abspath(__file__))
 
-app = Flask(__name__,
-            template_folder=os.path.join(basedir, 'templates'),
-            static_folder=os.path.join(basedir, 'static'))
-
-# 注册模板过滤器
-app.jinja_env.filters['get_file_icon'] = get_file_icon
-app.jinja_env.filters['highlight_text'] = highlight_text
-
-@app.route('/')
-def index():
-    """首页：显示搜索界面"""
-    return render_template('index.html')
-
-@app.route('/search', methods=['GET', 'POST'])
-def search():
-    """搜索页面：显示搜索结果"""
-    query = request.args.get('q', '').strip() if request.method == 'GET' else request.form.get('q', '').strip()
-    limit = int(request.args.get('limit', SEARCH_TOP_K)) if request.method == 'GET' else int(request.form.get('limit', SEARCH_TOP_K))
-    # 如果查询关键词为空...
-    if not query:
-        return render_template('index.html', error='请输入搜索关键词')
+def create_app():
+    """创建并配置 Flask 应用"""
+    app = Flask(__name__,
+                template_folder=os.path.join(basedir, 'templates'),
+                static_folder=os.path.join(basedir, 'static'))
     
-    # 执行搜索
-    results = search_documents(query, limit)
-    
-    return render_template('search_results.html', 
-                         query=query, 
-                         results=results, 
-                         total=len(results))
-
-@app.route('/api/search', methods=['GET', 'POST'])
-def api_search():
-    """搜索 API 接口（JSON 格式）"""
+    # 先注册模板过滤器（在注册路由之前）
     try:
-        # 获取查询参数
-        if request.method == 'GET':
-            query = request.args.get('q', '').strip()
-            limit = int(request.args.get('limit', SEARCH_TOP_K))
-        else:
-            data = request.get_json() or {}
-            query = data.get('query', '').strip()
-            limit = int(data.get('limit', SEARCH_TOP_K))
-        
-        if not query:
-            return jsonify({
-                'success': False,
-                'error': '查询关键词不能为空'
-            }), 400
-        
-        # 执行搜索
-        results = search_documents(query, limit)
-        
-        return jsonify({
-            'success': True,
-            'query': query,
-            'total': len(results),
-            'results': results
-        })
+        from app.template_filters import get_file_icon, highlight_text, get_file_category, get_file_category_en
+    except ImportError:
+        from template_filters import get_file_icon, highlight_text, get_file_category, get_file_category_en
     
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+    # 注册为过滤器（使用管道符语法）
+    app.jinja_env.filters['get_file_icon'] = get_file_icon
+    app.jinja_env.filters['get_file_category'] = get_file_category
+    app.jinja_env.filters['get_file_category_en'] = get_file_category_en
+    
+    # highlight_text 需要特殊处理，因为它需要两个参数
+    # 创建一个包装函数来支持管道符语法
+    def highlight_text_filter(text, query=''):
+        return highlight_text(text, query)
+    
+    app.jinja_env.filters['highlight_text'] = highlight_text_filter
+    
+    # 同时注册为全局函数（支持函数调用语法）
+    app.jinja_env.globals['get_file_icon'] = get_file_icon
+    app.jinja_env.globals['highlight_text'] = highlight_text
+    app.jinja_env.globals['get_file_category'] = get_file_category
+    app.jinja_env.globals['get_file_category_en'] = get_file_category_en
+    
+    # 注册路由
+    from app.routes import register_routes
+    register_routes(app)
+    
+    return app
 
-@app.route('/health', methods=['GET'])
-def health():
-    """健康检查接口"""
-    return jsonify({
-        'status': 'ok',
-        'message': 'Search Engine API is running'
-    })
+app = create_app()
 
 if __name__ == '__main__':
     print("=" * 50)

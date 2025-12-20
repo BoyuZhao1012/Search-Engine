@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ category_zh or category }} - 分类文档</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <img src="{{ url_for('static', filename='images/ustc.png') }}" alt="USTC" class="ustc-badge">
+    <div class="container">
+        <header class="header">
+            <h1 class="title">分类: {{ category_zh or category }}</h1>
+            <p class="subtitle">共找到 {{ total }} 个文档（第 {{ page }} / {{ pages }} 页）</p>
+        </header>
+
+        <div class="back-link" style="margin-bottom: 20px;">
+            <a href="{{ url_for('index') }}">← 返回首页</a> | 
+            <a href="{{ url_for('categories_page') }}">所有分类</a>
+        </div>
+
+        {% if results %}
+        <div class="results-section">
+            <div class="results-list">
+                {% for result in results %}
+                <div class="result-item">
+                    <div class="result-header">
+                        <span class="file-icon">{{ result.file_name | get_file_icon }}</span>
+                        <h3 class="file-name">{{ result.file_name }}</h3>
+                    </div>
+                    
+                    <div class="result-path">
+                        <strong>路径:</strong> {{ result.hdfs_path or 'N/A' }}
+                    </div>
+
+                    <div class="result-actions">
+                        <a href="{{ url_for('preview_file', file_path=result.hdfs_path.replace('/', '|')) }}">预览</a>
+                        <a href="{{ url_for('download_file', file_path=result.hdfs_path.replace('/', '|')) }}">下载</a>
+                    </div>
+
+                    {% if result.keywords %}
+                    <div class="result-keywords">
+                        <strong>关键词:</strong>
+                        <div class="keywords-list">
+                            {% for keyword in result.keywords %}
+                            <span class="keyword-tag">{{ keyword }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- 分页导航 -->
+            {% if pages > 1 %}
+            <div class="pagination">
+                {% if page > 1 %}
+                <a href="{{ url_for('category_page', category=category, page=page-1) }}">← 上一页</a>
+                {% endif %}
+                
+                {% for p in range(1, pages + 1) %}
+                    {% if p == page %}
+                    <span class="current-page">{{ p }}</span>
+                    {% elif p <= 3 or p > pages - 3 or (p >= page - 1 and p <= page + 1) %}
+                    <a href="{{ url_for('category_page', category=category, page=p) }}">{{ p }}</a>
+                    {% elif p == 4 or p == pages - 3 %}
+                    <span class="page-ellipsis">...</span>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page < pages %}
+                <a href="{{ url_for('category_page', category=category, page=page+1) }}">下一页 →</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="no-results">
+            <p>该分类下暂无文档。</p>
+        </div>
+        {% endif %}
+    </div>
+    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+</body>
+</html>
+

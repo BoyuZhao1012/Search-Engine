@@ -2,7 +2,9 @@
 """
 启动脚本：从项目根目录运行 Flask 应用
 """
-from app.app import app
+from app.app import create_app
+
+app = create_app()
 
 if __name__ == '__main__':
     print("=" * 50)

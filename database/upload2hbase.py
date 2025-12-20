@@ -49,7 +49,7 @@ def process_files_and_store_in_hbase(cache_dir, keywords_dict):
 
                 # 存储到 HBase
                 hbase.put(
-                    row=absolute_path.encode("utf-8"),  # 使用文件的绝对路径作为 Row Key
+                    row_key=absolute_path.encode("utf-8"),  # 使用文件的绝对路径作为 Row Key
                     data=url_content.to_hbase_dict()
                 )
                 print(f"存储到 HBase: {file_name} -> {absolute_path}")
