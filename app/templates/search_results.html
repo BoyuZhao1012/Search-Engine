@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索结果 - 中科大文档搜索引擎</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">中科大文档搜索引擎</h1>
+            <p class="subtitle">搜索中科大相关文档和资料</p>
+        </header>
+
+        <form class="search-form" method="GET" action="{{ url_for('search') }}">
+            <div class="search-input-wrapper">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
+                    placeholder="输入关键词搜索文档..."
+                    name="q"
+                    value="{{ query }}"
+                    required
+                >
+                <button type="submit" class="search-button">搜索</button>
+            </div>
+        </form>
+
+        {% if results %}
+        <div class="results-section">
+            <div class="results-header">
+                <h2>搜索结果</h2>
+                <span class="results-count">找到 {{ total }} 个相关文档</span>
+            </div>
+
+            <div class="results-list">
+                {% for result in results %}
+                <div class="result-item">
+                    <div class="result-header">
+                        <span class="file-icon">{{ get_file_icon(result.file_name) }}</span>
+                        <h3 class="file-name">{{ highlight_text(result.file_name, query) | safe }}</h3>
+                        <span class="score">相关度: {{ "%.2f"|format(result.score) }}</span>
+                    </div>
+                    
+                    <div class="result-path">
+                        <strong>路径:</strong> {{ result.hdfs_path or 'N/A' }}
+                    </div>
+
+                    {% if result.keywords %}
+                    <div class="result-keywords">
+                        <strong>关键词:</strong>
+                        <div class="keywords-list">
+                            {% for keyword in result.keywords %}
+                            <span class="keyword-tag">{{ keyword }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if result.high_freq_words %}
+                    <div class="result-high-freq">
+                        <strong>高频词:</strong>
+                        <div class="high-freq-list">
+                            {% for word in result.high_freq_words %}
+                            <span class="high-freq-tag">{{ word }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="no-results">
+            <p>未找到相关文档，请尝试其他关键词。</p>
+        </div>
+        {% endif %}
+
+        <div class="back-link">
+            <a href="{{ url_for('index') }}">← 返回首页</a>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+

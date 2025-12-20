@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中科大文档搜索引擎</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">中科大文档搜索引擎</h1>
+            <p class="subtitle">搜索中科大相关文档和资料</p>
+        </header>
+
+        <form class="search-form" method="GET" action="{{ url_for('search') }}">
+            <div class="search-input-wrapper">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
+                    placeholder="输入关键词搜索文档..."
+                    name="q"
+                    value="{{ request.args.get('q', '') }}"
+                    required
+                >
+                <button type="submit" class="search-button">搜索</button>
+            </div>
+        </form>
+
+        {% if error %}
+        <div class="error-message">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <div class="info-section">
+            <h2>使用说明</h2>
+            <ul>
+                <li>输入关键词进行搜索，支持中文关键词</li>
+                <li>搜索结果按相关度排序</li>
+                <li>可以查看文档的关键词和高频词</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+
