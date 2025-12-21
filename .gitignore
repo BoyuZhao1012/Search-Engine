@@ -39,3 +39,4 @@ tmp/zookeeper/
 
 # 环境变量文件
 .env
+=1.0.0
