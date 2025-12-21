@@ -259,18 +259,6 @@ LOCAL_CACHE_DIR = "cache"       # 本地缓存目录
 - `DEEPSEEK_BASE_URL`: API 基础 URL（默认: https://api.deepseek.com）
 - `DEEPSEEK_MODEL`: 模型名称（默认: deepseek-chat）
 
-### 爬虫配置
-
-每个爬虫脚本都可以独立配置：
-- 目标 URL 列表
-- 保存路径（对应 cache 目录）
-- 文件类型过滤
-- 基础 URL（用于处理相对路径）
-
-**重要提示**：
-- 所有爬虫脚本已统一使用 `urllib.parse.urljoin` 处理 URL 拼接，避免路径错误
-- 支持识别动态下载链接（如包含 `download`、`attach` 等关键词的链接）
-- 自动从链接文本中提取文件名和扩展名
 
 ## 爬虫使用
 
@@ -291,24 +279,6 @@ python crawl/DWS/crawl_cs.py
 
 # 爬取的文件会保存到 cache/cs/ 目录
 ```
-
-### 爬虫维护
-
-```bash
-# 查看爬虫脚本数量
-ls crawl/DWS/crawl_*.py | wc -l
-
-# 查看缓存分类数量
-find cache -mindepth 1 -maxdepth 1 -type d | wc -l
-
-# 查找空的缓存目录（失败的爬虫）
-find cache -mindepth 1 -maxdepth 1 -type d -empty
-```
-
-**注意事项**：
-- 空的缓存目录对应的爬虫脚本通常表示爬取失败
-- 可以手动删除失败的爬虫脚本和对应的空缓存目录
-- 确保爬虫脚本中的 `base_url` 正确，并使用 `urljoin` 处理相对路径
 
 
 
@@ -407,29 +377,11 @@ app.run(host='0.0.0.0', port=5001)  # 修改端口号
 3. **输入验证**: 对所有用户输入进行验证和清理
 4. **速率限制**: 对 API 请求进行速率限制
 
-## 项目更新日志
-
-### 最新更新
-
-- ✅ 优化 URL 拼接逻辑，使用 `urllib.parse.urljoin` 正确处理相对路径
-- ✅ 增强动态下载链接识别能力（支持 `download.jsp` 等格式）
-- ✅ 实现 LLM 自我反思机制，从 10 个检索文档中筛选出最相关的 5 个
-- ✅ 优化分类映射，仅保留 cache 中实际存在的 48 个分类
-- ✅ 自动清理失败的爬虫脚本和空缓存目录
-- ✅ 改进分类浏览页面，按 5 大组别组织显示
-- ✅ 增强文件下载功能，支持从链接文本提取文件名
 
 ## 贡献指南
 
 欢迎提交 Issue 和 Pull Request！
 
-### 贡献步骤
-
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启 Pull Request
 
 ## 许可证
 
