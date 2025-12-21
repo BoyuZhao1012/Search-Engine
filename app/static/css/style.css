@@ -43,11 +43,10 @@ body.home-page {
     height: 60px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     padding: 0 24px;
-    background: rgba(232, 234, 240, 0.6);
-    backdrop-filter: blur(20px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    background: #f0f2f5;
+    border-bottom: none;
     z-index: 1000;
 }
 
@@ -64,11 +63,30 @@ body.home-page {
     opacity: 0.95;
     transition: opacity 0.2s, transform 0.2s;
     cursor: pointer;
+    margin-top: 40px;
 }
 
 .ustc-logo:hover {
     opacity: 1;
     transform: scale(1.05);
+}
+
+.ustc-badge {
+    position: fixed;        /* 固定定位，让图标固定在页面上 */
+    top: 20px;              /* 距离顶部20px - 修改这里调整上下位置 */
+    right: 20px;            /* 距离右边20px - 修改这里调整左右位置 */
+    width: 96px;            /* 宽度 - 修改这里改变图标宽度 */
+    height: 96px;           /* 高度 - 修改这里改变图标高度 */
+    object-fit: contain;    /* 保持图片比例 */
+    z-index: 1000;          /* 层级，确保在其他元素之上 */
+    opacity: 0.9;           /* 透明度（可选） */
+    cursor: pointer;        /* 鼠标悬停时显示手型光标（可选） */
+    transition: opacity 0.2s, transform 0.2s;  /* 过渡效果（可选） */
+}
+
+.ustc-badge:hover {
+    opacity: 1;             /* 鼠标悬停时完全不透明 */
+    transform: scale(1.05); /* 鼠标悬停时稍微放大（可选） */
 }
 
 .navbar-right {
@@ -102,6 +120,35 @@ body.home-page {
     padding: 8px 12px;
 }
 
+/* 返回首页按钮（固定在左上角） */
+.back-home-button {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 1001;
+    display: inline-block;
+    padding: 10px 20px;
+    background: rgba(232, 234, 240, 0.9);
+    color: #000000;
+    text-decoration: none;
+    border-radius: 8px;
+    border: 1px solid #000000;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+    backdrop-filter: blur(10px);
+}
+
+.back-home-button:hover {
+    background: rgba(232, 234, 240, 1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    transform: translateY(-1px);
+}
+
+.back-home-button:active {
+    transform: translateY(0);
+}
+
 /* 主页样式 - Bing 风格 */
 .home-container {
     min-height: 100vh;
@@ -130,6 +177,14 @@ body.home-page {
 
 .search-box-wrapper {
     margin-bottom: 30px;
+    position: relative;
+}
+
+.search-box-container {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
 }
 
 .search-box {
@@ -206,6 +261,103 @@ body.home-page {
     height: 20px;
 }
 
+/* 搜索历史下拉列表 - Bing风格 */
+.search-history {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 4px;
+    background: rgba(255, 255, 255, 0.98);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    max-height: 320px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.search-history-header {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #616161;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    background: rgba(245, 245, 245, 0.5);
+}
+
+.search-history-list {
+    padding: 4px 0;
+}
+
+.search-history-item {
+    padding: 8px 16px;
+    cursor: pointer;
+    color: #000000;
+    font-size: 14px;
+    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+}
+
+.search-history-item:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.search-history-item-icon {
+    width: 16px;
+    height: 16px;
+    opacity: 0.5;
+    flex-shrink: 0;
+    color: #616161;
+}
+
+.search-history-item-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search-history-item-delete {
+    width: 18px;
+    height: 18px;
+    opacity: 0;
+    flex-shrink: 0;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 3px;
+    transition: opacity 0.15s, background 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #616161;
+}
+
+.search-history-item:hover .search-history-item-delete {
+    opacity: 1;
+}
+
+.search-history-item-delete:hover {
+    background: rgba(0, 0, 0, 0.1);
+    color: #000000;
+}
+
+.search-history-item-delete svg {
+    width: 14px;
+    height: 14px;
+}
+
+.search-history-empty {
+    padding: 20px;
+    text-align: center;
+    color: #616161;
+    font-size: 14px;
+}
+
 .search-buttons {
     display: flex;
     justify-content: center;
@@ -214,7 +366,8 @@ body.home-page {
 }
 
 .search-btn,
-.lucky-btn {
+.lucky-btn,
+.ai-search-btn {
     background: rgba(232, 234, 240, 0.75);
     border: 1px solid #000000;
     border-radius: 6px;
@@ -236,14 +389,16 @@ body.home-page {
 }
 
 .search-btn:hover,
-.lucky-btn:hover {
+.lucky-btn:hover,
+.ai-search-btn:hover {
     background: rgba(232, 234, 240, 0.85);
     border-color: #000000;
     transform: translateY(-1px);
 }
 
 .search-btn:active,
-.lucky-btn:active {
+.lucky-btn:active,
+.ai-search-btn:active {
     transform: translateY(0);
     background: rgba(232, 234, 240, 0.8);
 }
@@ -479,6 +634,7 @@ body.home-page {
     flex: 1;
     min-width: 300px;
     margin-bottom: 0;
+    position: relative;
 }
 
 .search-btn-inline {
@@ -746,6 +902,14 @@ body.home-page {
         height: 432px;
     }
     
+    /* 返回首页按钮响应式 */
+    .back-home-button {
+        top: 10px;
+        left: 10px;
+        padding: 8px 16px;
+        font-size: 13px;
+    }
+    
     .navbar-right {
         gap: 12px;
     }
@@ -768,6 +932,27 @@ body.home-page {
     
     .search-input {
         font-size: 14px;
+    }
+    
+    .search-history {
+        max-height: 200px;
+        font-size: 13px;
+        border-radius: 6px;
+    }
+    
+    .search-history-header {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    
+    .search-history-item {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    
+    .search-history-item-icon {
+        width: 14px;
+        height: 14px;
     }
     
     .search-buttons {

@@ -8,7 +8,8 @@
 </head>
 <body>
     <canvas id="particles-canvas"></canvas>
-    <img src="{{ url_for('static', filename='images/ustc.png') }}" alt="USTC" class="ustc-badge">
+    <a href="{{ url_for('index') }}" class="back-home-button">← 返回首页</a>
+    <img src="{{ url_for('static', filename='images/校徽_ustc校徽 科大蓝.svg') }}" alt="USTC" class="ustc-badge">
     <div class="container">
         <header class="header">
             <h1 class="title">分类: {{ category_zh or category }}</h1>

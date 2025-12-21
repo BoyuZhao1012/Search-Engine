@@ -1,6 +1,6 @@
 /**
  * 3D 动态粒子效果 - 增强版
- * 创建极其炫酷的3D粒子背景动画
+ 
  */
 class Particles3D {
     constructor(canvasId = 'particles-canvas') {

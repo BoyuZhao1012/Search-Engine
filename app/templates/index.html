@@ -12,12 +12,7 @@
     <!-- 顶部导航栏 -->
     <nav class="top-navbar">
         <div class="navbar-left">
-            <img src="{{ url_for('static', filename='images/ustc2.png') }}" alt="USTC" class="ustc-logo">
-        </div>
-        <div class="navbar-right">
-            <a href="{{ url_for('categories_page') }}" class="nav-link">文档来源</a>
-            <a href="#" class="nav-link">AI搜索</a>
-            <button class="nav-link nav-button" id="cancelTitleBtn">取消标题</button>
+            <img src="{{ url_for('static', filename='images/ustc.svg') }}" alt="USTC" class="ustc-logo">
         </div>
     </nav>
 
@@ -26,29 +21,33 @@
         <div class="home-content">
             <form class="search-form" method="GET" action="{{ url_for('search') }}">
                 <div class="search-box-wrapper">
-                    <div class="search-box">
-                        <svg class="search-icon" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-                            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path>
-                        </svg>
-                        <input 
-                            type="text" 
-                            id="searchInput" 
-                            class="search-input" 
-                            placeholder="中国科学技术大学校内文档检索"
-                            name="q"
-                            value="{{ request.args.get('q', '') }}"
-                            autocomplete="off"
-                        >
-                        <button type="button" class="clear-button" id="clearButton" style="display: none;">
-                            <svg focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-                                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path>
+                    <div class="search-box-container">
+                        <div class="search-box">
+                            <svg class="search-icon" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path>
                             </svg>
-                        </button>
+                            <input 
+                                type="text" 
+                                id="searchInput" 
+                                class="search-input" 
+                                placeholder="中国科学技术大学校内文档检索"
+                                name="q"
+                                value="{{ request.args.get('q', '') }}"
+                                autocomplete="off"
+                            >
+                            <button type="button" class="clear-button" id="clearButton" style="display: none;">
+                                <svg focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="search-history" id="searchHistory" style="display: none;"></div>
                     </div>
                 </div>
                 <div class="search-buttons">
                     <button type="submit" class="search-btn">搜索</button>
                     <a href="{{ url_for('categories_page') }}" class="lucky-btn">浏览分类</a>
+                    <button type="button" class="ai-search-btn" id="aiSearchBtn">AI搜索</button>
                 </div>
             </form>
 
@@ -62,6 +61,7 @@
 
     <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/search-history.js') }}"></script>
     <script>
         // 搜索框交互
         const searchInput = document.getElementById('searchInput');
@@ -79,12 +79,12 @@
             });
         }
         
-        // 取消标题按钮功能
-        const cancelTitleBtn = document.getElementById('cancelTitleBtn');
-        if (cancelTitleBtn) {
-            cancelTitleBtn.addEventListener('click', function() {
-                // 这里可以添加取消标题的功能逻辑
-                alert('取消标题功能');
+        // AI搜索按钮功能
+        const aiSearchBtn = document.getElementById('aiSearchBtn');
+        if (aiSearchBtn) {
+            aiSearchBtn.addEventListener('click', function() {
+                // 这里可以添加AI搜索的功能逻辑
+                alert('AI搜索功能');
             });
         }
     </script>
