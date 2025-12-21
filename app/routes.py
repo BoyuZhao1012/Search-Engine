@@ -159,13 +159,16 @@ def register_routes(app: Flask):
     
     @app.route('/api/categories', methods=['GET'])
     def api_categories():
-        """获取所有文件分类（带中文名称）"""
+        """获取所有文件分类（分组格式）"""
         try:
-            categories = get_all_categories()
-            # 返回格式：列表，每个元素包含 en_name 和 zh_name
+            category_groups = get_category_groups()
+            # 计算总数
+            total_count = sum(len(group['categories']) for group in category_groups.values())
+            # 返回格式：分组结构
             return jsonify({
                 'success': True,
-                'categories': categories
+                'groups': category_groups,
+                'total_count': total_count
             })
         except Exception as e:
             return jsonify({
@@ -176,8 +179,10 @@ def register_routes(app: Flask):
     @app.route('/categories', methods=['GET'])
     def categories_page():
         """分类列表页面"""
-        categories = get_all_categories()
-        return render_template('categories_list.html', categories=categories)
+        category_groups = get_category_groups()
+        # 计算总数
+        total_count = sum(len(group['categories']) for group in category_groups.values())
+        return render_template('categories_list.html', category_groups=category_groups, total_count=total_count)
     
     @app.route('/category/<category>', methods=['GET'])
     def category_page(category):
@@ -379,105 +384,221 @@ def register_routes(app: Flask):
 
 
 def load_category_mapping():
-    """加载分类名称映射（英文->中文）"""
+    """加载分类名称映射（英文->中文）- 仅保留cache中实际存在的分类"""
     import json
     mapping_file = os.path.join(project_root, 'jxjs.json')
     
-    if not os.path.exists(mapping_file):
-        return {}
+    # 获取实际存在的分类
+    cache_dir = os.path.abspath(LOCAL_CACHE_DIR)
+    existing_categories = set()
+    if os.path.exists(cache_dir):
+        for item in os.listdir(cache_dir):
+            item_path = os.path.join(cache_dir, item)
+            if os.path.isdir(item_path):
+                existing_categories.add(item)
     
-    try:
-        # 创建反向映射：从 URL 或路径中提取关键词，映射到中文名称
-        # 由于 cache 目录名是英文缩写，需要手动创建映射
-        category_mapping = {
-            # 原有映射（保留）
-            'advanced': '先进技术研究院',
-            'aga': '科大校友',
-            'applchem': '应用化学系',
-            'astro': '天文学系',
-            'auto': '自动化系',
-            'bio': '生命科学学院',
-            'biomed': '生命科学与医学部',
-            'biox': '生命科学学院',
-            'bme': '生物医学工程学院',
-            'bwc': '保卫处',
-            'cs': '计算机科学与技术学院',
-            'cybersec': '网络空间安全学院',
-            'dcp': '化学物理系',
-            'eap': '工程与应用物理系',
-            'eeis': '电子工程与信息科学系',
-            'employment': '人才招聘',
-            'eng': '工程科学学院',
-            'env': '环境科学与光电技术学院（科教融合学院）',
-            'ese': '环境科学与工程系',
-            'ess': '地球和空间科学学院',
-            'fbs': '科技商学院',
-            'fc': '发展规划',
-            'finance': '财务处',
-            'grad': '研究生院',
-            'gradschool': '研究生教育',
-            'hf_cas': '科学岛分院',
-            'hfcas': '科学岛分院',
-            'hr': '师资队伍',
-            'hsss': '人文与社会科学学院',
-            'hsta': '科技史与科技考古系',
-            'imr': '材料科学与工程学院（科教融合学院）',
-            'ispc': '信息科学实验中心',
-            'jcyx': '基础医学院',
-            'jwc': '教务处',
-            'lcyx': '临床医学院',
-            'marx': '马克思主义学院',
-            'math': '数学科学学院',
-            'mech': '近代力学系',
-            'micro': '微电子学院',
-            'mphy': '近代物理系',
-            'mse': '材料科学与工程系',
-            'net': '网络信息中心',
-            'news': '科大新闻',
-            'pas': '公共事务学院',
-            'phys': '物理系',
-            'physics': '物理学院',
-            'pmo': '天文与空间科学学院（科教融合学院）',
-            'pmpi': '精密机械与精密仪器系',
-            'polymer': '高分子科学与工程系',
-            'press': '出版社',
-            'psy': '心理学系（筹）',
-            'safetyse': '安全科学与工程系',
-            'saids': '人工智能与数据科学学院',
-            'scms': '化学与材料科学学院',
-            'see': '国家卓越工程师学院',
-            'ses': '工程科学学院',
-            'set': '未来技术学院',
-            'sgy': '少年班学院',
-            'sibet': '生物医学工程学院（苏州）（科教融合学院）',
-            'sinano': '纳米技术与纳米仿生学院（科教融合学院）',
-            'sist': '信息科学技术学院',
-            'sme': '微电子学院',
-            'snst': '核科学技术学院',
-            'som': '管理学院',
-            'sse': '软件学院',
-            'stc': '科技传播系',
-            'sts': '科技哲学系',
-            'suzhou': '苏州高等研究院',
-            'teach': '本科生教育',
-            'tsee': '热科学和能源工程系',
-            'www_ciac': '应用化学与工程学院（科教融合学院）',
-            'www_hf': '科学岛分院',
-            'www_pmo': '天文与空间科学学院（科教融合学院）',
-            'young': '少年班学院',
-            'zhb': '综合保障部',
-            'zhc': '紫金港',
-            'zsb': '报考科大'
+    # 创建分组映射结构（仅包含实际存在的分类）
+    category_groups = {
+        "education": {
+            "teach": "本科生教育",
+            "grad": "研究生院",
+            "gradschool": "研究生教育",
+            "young": "少年班学院"
+        },
+        "schools_departments": {
+            "auto": "自动化系",
+            "bio": "生命科学学院",
+            "biomed": "生命科学与医学部",
+            "bme": "生物医学工程学院",
+            "cs": "计算机科学与技术学院",
+            "eap": "工程与应用物理系",
+            "eeis": "电子工程与信息科学系",
+            "eng": "工程科学学院",
+            "ese": "环境科学与工程系",
+            "ess": "地球和空间科学学院",
+            "hsss": "人文与社会科学学院",
+            "imr": "材料科学与工程学院（科教融合学院）",
+            "marx": "马克思主义学院",
+            "math": "数学科学学院",
+            "mech": "近代力学系",
+            "micro": "微电子学院",
+            "mphy": "近代物理系",
+            "pas": "公共事务学院",
+            "phys": "物理系",
+            "physics": "物理学院",
+            "pmpi": "精密机械与精密仪器系",
+            "saids": "人工智能与数据科学学院",
+            "scms": "化学与材料科学学院",
+            "see": "国家卓越工程师学院",
+            "ses": "工程科学学院",
+            "sist": "信息科学技术学院",
+            "sme": "微电子学院",
+            "snst": "核科学技术学院",
+            "som": "管理学院",
+            "sse": "软件学院",
+            "sts": "科技哲学系",
+            "tsee": "热科学和能源工程系"
+        },
+        "institutes_platforms": {
+            "advanced": "先进技术研究院",
+            "env": "环境科学与光电技术学院（科教融合学院）",
+            "pmo": "天文与空间科学学院（科教融合学院）",
+            "set": "未来技术学院",
+            "suzhou": "苏州高等研究院"
+        },
+        "administration": {
+            "finance": "财务处",
+            "zhb": "综合保障部",
+            "zhc": "紫金港"
+        },
+        "infrastructure_support": {
+            "ispc": "信息科学实验中心",
+            "net": "网络信息中心",
+            "press": "出版社",
+            "safetyse": "安全科学与工程系"
+        },
+        "public_media": {}
+    }
+    
+    # 过滤：只保留实际存在的分类
+    filtered_groups = {}
+    for group_id, group_mapping in category_groups.items():
+        filtered_group = {k: v for k, v in group_mapping.items() if k in existing_categories}
+        if filtered_group:
+            filtered_groups[group_id] = filtered_group
+    
+    # 创建扁平化的映射（用于向后兼容）
+    category_mapping = {}
+    for group in filtered_groups.values():
+        category_mapping.update(group)
+    
+    return category_mapping
+
+
+def get_category_groups():
+    """获取分组后的分类（带中文名称）"""
+    category_groups = {
+        "education": {
+            "name": "教育教学",
+            "categories": []
+        },
+        "schools_departments": {
+            "name": "院系部门",
+            "categories": []
+        },
+        "institutes_platforms": {
+            "name": "研究院所",
+            "categories": []
+        },
+        "administration": {
+            "name": "行政管理部门",
+            "categories": []
+        },
+        "infrastructure_support": {
+            "name": "基础设施与支撑",
+            "categories": []
+        },
+        "public_media": {
+            "name": "公共媒体",
+            "categories": []
         }
+    }
+    
+    # 定义分组映射（仅包含cache中实际存在的分类）
+    groups_mapping = {
+        "education": {
+            "teach": "本科生教育",
+            "grad": "研究生院",
+            "gradschool": "研究生教育",
+            "young": "少年班学院"
+        },
+        "schools_departments": {
+            "auto": "自动化系",
+            "bio": "生命科学学院",
+            "biomed": "生命科学与医学部",
+            "bme": "生物医学工程学院",
+            "cs": "计算机科学与技术学院",
+            "eap": "工程与应用物理系",
+            "eeis": "电子工程与信息科学系",
+            "eng": "工程科学学院",
+            "ese": "环境科学与工程系",
+            "ess": "地球和空间科学学院",
+            "hsss": "人文与社会科学学院",
+            "imr": "材料科学与工程学院（科教融合学院）",
+            "marx": "马克思主义学院",
+            "math": "数学科学学院",
+            "mech": "近代力学系",
+            "micro": "微电子学院",
+            "mphy": "近代物理系",
+            "pas": "公共事务学院",
+            "phys": "物理系",
+            "physics": "物理学院",
+            "pmpi": "精密机械与精密仪器系",
+            "saids": "人工智能与数据科学学院",
+            "scms": "化学与材料科学学院",
+            "see": "国家卓越工程师学院",
+            "ses": "工程科学学院",
+            "sist": "信息科学技术学院",
+            "sme": "微电子学院",
+            "snst": "核科学技术学院",
+            "som": "管理学院",
+            "sse": "软件学院",
+            "sts": "科技哲学系",
+            "tsee": "热科学和能源工程系"
+        },
+        "institutes_platforms": {
+            "advanced": "先进技术研究院",
+            "env": "环境科学与光电技术学院（科教融合学院）",
+            "pmo": "天文与空间科学学院（科教融合学院）",
+            "set": "未来技术学院",
+            "suzhou": "苏州高等研究院"
+        },
+        "administration": {
+            "finance": "财务处",
+            "zhb": "综合保障部",
+            "zhc": "紫金港"
+        },
+        "infrastructure_support": {
+            "ispc": "信息科学实验中心",
+            "net": "网络信息中心",
+            "press": "出版社",
+            "safetyse": "安全科学与工程系"
+        },
+        "public_media": {}
+    }
+    
+    cache_dir = os.path.abspath(LOCAL_CACHE_DIR)
+    
+    if os.path.exists(cache_dir):
+        # 获取所有存在的分类目录
+        existing_categories = set()
+        for item in os.listdir(cache_dir):
+            item_path = os.path.join(cache_dir, item)
+            if os.path.isdir(item_path):
+                existing_categories.add(item)
         
-        return category_mapping
-    except Exception as e:
-        print(f"加载分类映射失败: {e}")
-        return {}
+        # 按分组组织分类
+        for group_id, group_mapping in groups_mapping.items():
+            for en_name, zh_name in group_mapping.items():
+                if en_name in existing_categories:
+                    category_groups[group_id]["categories"].append({
+                        'en_name': en_name,
+                        'zh_name': zh_name
+                    })
+            # 对每个分组内的分类按中文名称排序
+            category_groups[group_id]["categories"].sort(key=lambda x: x['zh_name'])
+    
+    # 过滤掉空的分组
+    result = {}
+    for group_id, group_data in category_groups.items():
+        if group_data["categories"]:
+            result[group_id] = group_data
+    
+    return result
 
 
 def get_all_categories():
-    """获取所有文件分类（带中文名称）"""
+    """获取所有文件分类（带中文名称）- 扁平化列表（用于向后兼容）"""
     categories = []
     cache_dir = os.path.abspath(LOCAL_CACHE_DIR)
     mapping = load_category_mapping()

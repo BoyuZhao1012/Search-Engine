@@ -771,11 +771,28 @@ body.ai-search-page {
 }
 
 /* 分类列表样式 */
+.category-group {
+    margin-bottom: 40px;
+}
+
+.category-group:last-child {
+    margin-bottom: 0;
+}
+
+.category-group-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #000000;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #d8deea;
+}
+
 .categories-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 16px;
-    margin-top: 24px;
+    margin-top: 0;
 }
 
 .category-card {
@@ -1096,6 +1113,15 @@ body.ai-search-page {
     .preview-container {
         padding: 20px;
         margin: 16px;
+    }
+    
+    .category-group {
+        margin-bottom: 32px;
+    }
+    
+    .category-group-title {
+        font-size: 1.1rem;
+        margin-bottom: 12px;
     }
     
     .categories-grid {

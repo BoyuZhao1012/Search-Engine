@@ -2,6 +2,8 @@ import requests
 from bs4 import BeautifulSoup
 import os
 import re
+from urllib.parse import urljoin
+
 
 # 目标 URL 列表
 urls = [
@@ -81,7 +83,7 @@ def parse_detail_page(detail_url):
         title = title_match.group(1) if title_match else file_link.text.strip()
 
         # 转换为完整 URL
-        full_url = file_url if file_url.startswith("http") else f"{base_url}{file_url}"
+        full_url = urljoin(base_url, file_url) if not file_url.startswith("http") else file_url
         files.append((full_url, title))
     return files
 
@@ -104,10 +106,10 @@ def parse_list_page(url):
 
         # 如果链接是直接文件下载链接
         if re.search(r'\.(pdf|doc|docx|xls|xlsx|zip)$', link_url, re.IGNORECASE):
-            full_url = link_url if link_url.startswith("http") else f"{base_url}{link_url}"
+            full_url = urljoin(base_url, link_url) if not link_url.startswith("http") else link_url
             files.append((full_url, title))
         else:  # 如果链接是详情页
-            detail_url = link_url if link_url.startswith("http") else f"{base_url}{link_url}"
+            detail_url = urljoin(base_url, link_url) if not link_url.startswith("http") else link_url
             files.append((detail_url, None))  # 标记为详情页链接
     return files
 

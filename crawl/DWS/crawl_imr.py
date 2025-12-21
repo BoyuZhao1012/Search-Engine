@@ -2,6 +2,8 @@ import requests
 from bs4 import BeautifulSoup
 import os
 import re
+from urllib.parse import urljoin
+
 
 # 目标 URL 列表
 urls = [
@@ -78,7 +80,7 @@ def parse_list_page(url):
         title = clean_filename(title)
 
         # 拼接完整 URL（去掉 href 中的 "./"）
-        full_url = file_url if file_url.startswith("http") else f"{base_url}/{file_url.lstrip('./')}"
+        full_url = file_url if file_url.startswith("http") else urljoin(base_url + "/", file_url.lstrip("./")) if not file_url.startswith("http") else file_url
         files.append((full_url, title))
     return files
 

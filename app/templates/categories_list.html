@@ -22,17 +22,22 @@
 
         <div class="info-section">
             <h2>所有文档分类</h2>
-            <p style="color: #666; margin-top: 10px;">共 {{ categories|length }} 个分类</p>
+            <p style="color: #666; margin-top: 10px;">共 {{ total_count }} 个分类</p>
             
-            <div class="categories-grid">
-                {% for category in categories %}
-                <div class="category-card">
-                    <a href="{{ url_for('category_page', category=category.en_name) }}">
-                        {{ category.zh_name }}
-                    </a>
+            {% for group_id, group_data in category_groups.items() %}
+            <div class="category-group">
+                <h3 class="category-group-title">{{ group_data.name }}</h3>
+                <div class="categories-grid">
+                    {% for category in group_data.categories %}
+                    <div class="category-card">
+                        <a href="{{ url_for('category_page', category=category.en_name) }}">
+                            {{ category.zh_name }}
+                        </a>
+                    </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
             </div>
+            {% endfor %}
         </div>
     </div>
     <script src="{{ url_for('static', filename='js/particles.js') }}"></script>

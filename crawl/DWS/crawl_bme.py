@@ -2,6 +2,8 @@ import requests
 from bs4 import BeautifulSoup
 import os
 import re
+from urllib.parse import urljoin
+
 
 # 目标 URL 列表
 urls = [
