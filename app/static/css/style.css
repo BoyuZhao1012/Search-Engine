@@ -49,7 +49,7 @@ body.ai-search-page {
     height: 60px;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
     padding: 0 24px;
     background: #f0f2f5;
     border-bottom: none;
@@ -69,7 +69,7 @@ body.ai-search-page {
     opacity: 0.95;
     transition: opacity 0.2s, transform 0.2s;
     cursor: pointer;
-    margin-top: 40px;
+    margin-top: 70px;
 }
 
 .ustc-logo:hover {
@@ -99,6 +99,7 @@ body.ai-search-page {
     display: flex;
     align-items: center;
     gap: 24px;
+    margin-right: 24px;
 }
 
 .nav-link {
@@ -168,7 +169,7 @@ body.ai-search-page {
 
 .home-content {
     width: 100%;
-    max-width: 700px;
+    max-width: 900px;
     padding: 0;
     text-align: center;
     background: transparent;
@@ -189,7 +190,7 @@ body.ai-search-page {
 .search-box-container {
     position: relative;
     width: 100%;
-    max-width: 700px;
+    max-width: 900px;
     margin: 0 auto;
 }
 
@@ -197,7 +198,7 @@ body.ai-search-page {
     display: flex;
     align-items: center;
     width: 100%;
-    max-width: 700px;
+    max-width: 900px;
     height: 56px;
     border: 1px solid #000000;
     border-radius: 28px;
@@ -366,9 +367,10 @@ body.ai-search-page {
 
 .search-buttons {
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
+    align-items: center;
     gap: 11px;
-    margin-top: 18px;
+    margin-top: 0;
 }
 
 .search-btn,
@@ -379,12 +381,12 @@ body.ai-search-page {
     border-radius: 6px;
     color: #000000;
     font-family: arial, sans-serif;
-    font-size: 14px;
-    margin: 11px 4px;
-    padding: 0 20px;
-    line-height: 36px;
-    height: 36px;
-    min-width: 100px;
+    font-size: 13px;
+    margin: 0;
+    padding: 0 16px;
+    line-height: 32px;
+    height: 32px;
+    min-width: 80px;
     text-align: center;
     cursor: pointer;
     user-select: none;
@@ -392,6 +394,7 @@ body.ai-search-page {
     display: inline-block;
     transition: all 0.2s;
     backdrop-filter: blur(10px);
+    white-space: nowrap;
 }
 
 .search-btn:hover,
@@ -901,6 +904,14 @@ body.ai-search-page {
     .top-navbar {
         height: 50px;
         padding: 0 16px;
+        flex-wrap: wrap;
+    }
+    
+    .navbar-right {
+        margin-right: 0;
+        margin-top: 8px;
+        width: 100%;
+        justify-content: flex-end;
     }
     
     .ustc-logo {
@@ -962,20 +973,25 @@ body.ai-search-page {
     }
     
     .search-buttons {
-        flex-direction: column;
+        flex-direction: row;
         gap: 8px;
+        flex-wrap: wrap;
     }
     
     .search-btn,
-    .lucky-btn {
-        width: 100%;
-        max-width: 200px;
-        margin: 4px 0;
+    .lucky-btn,
+    .ai-search-btn {
+        min-width: 80px;
+        padding: 0 12px;
+        font-size: 12px;
+        line-height: 28px;
+        height: 28px;
+        margin: 0;
     }
     
     /* 主页响应式 */
     .home-container {
-        padding: 20px 16px;
+        padding: 80px 16px 20px;
     }
     
     .home-content {
@@ -1001,17 +1017,12 @@ body.ai-search-page {
         font-size: 14px;
     }
     
-    .search-buttons {
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
+    .search-box-container {
+        max-width: 100%;
     }
     
-    .search-btn,
-    .lucky-btn {
-        width: 100%;
-        max-width: 200px;
-        margin: 4px 0;
+    .search-box {
+        max-width: 100%;
     }
     
     /* 通用样式响应式 */

@@ -14,12 +14,19 @@
         <div class="navbar-left">
             <img src="{{ url_for('static', filename='images/ustc.svg') }}" alt="USTC" class="ustc-logo">
         </div>
+        <div class="navbar-right">
+            <div class="search-buttons">
+                <button type="submit" class="search-btn" form="searchForm">搜索</button>
+                <a href="{{ url_for('categories_page') }}" class="lucky-btn">浏览分类</a>
+                <button type="button" class="ai-search-btn" id="aiSearchBtn">AI搜索</button>
+            </div>
+        </div>
     </nav>
 
     <!-- 主内容区 -->
     <div class="home-container">
         <div class="home-content">
-        <form class="search-form" method="GET" action="{{ url_for('search') }}">
+        <form class="search-form" id="searchForm" method="GET" action="{{ url_for('search') }}">
                 <div class="search-box-wrapper">
                     <div class="search-box-container">
                         <div class="search-box">
@@ -44,11 +51,6 @@
                         <div class="search-history" id="searchHistory" style="display: none;"></div>
                     </div>
                 </div>
-                <div class="search-buttons">
-                    <button type="submit" class="search-btn">搜索</button>
-                    <a href="{{ url_for('categories_page') }}" class="lucky-btn">浏览分类</a>
-                    <button type="button" class="ai-search-btn" id="aiSearchBtn">AI搜索</button>
-            </div>
         </form>
 
         {% if error %}
