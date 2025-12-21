@@ -36,3 +36,6 @@ tmp/zookeeper/
 # 数据文件（如果需要忽略）
 # data_raw/
 
+
+# 环境变量文件
+.env

@@ -19,20 +19,20 @@
     <!-- 主内容区 -->
     <div class="home-container">
         <div class="home-content">
-            <form class="search-form" method="GET" action="{{ url_for('search') }}">
+        <form class="search-form" method="GET" action="{{ url_for('search') }}">
                 <div class="search-box-wrapper">
                     <div class="search-box-container">
                         <div class="search-box">
                             <svg class="search-icon" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path>
                             </svg>
-                            <input 
-                                type="text" 
-                                id="searchInput" 
-                                class="search-input" 
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
                                 placeholder="中国科学技术大学校内文档检索"
-                                name="q"
-                                value="{{ request.args.get('q', '') }}"
+                    name="q"
+                    value="{{ request.args.get('q', '') }}"
                                 autocomplete="off"
                             >
                             <button type="button" class="clear-button" id="clearButton" style="display: none;">
@@ -48,14 +48,14 @@
                     <button type="submit" class="search-btn">搜索</button>
                     <a href="{{ url_for('categories_page') }}" class="lucky-btn">浏览分类</a>
                     <button type="button" class="ai-search-btn" id="aiSearchBtn">AI搜索</button>
-                </div>
-            </form>
-
-            {% if error %}
-            <div class="error-message">
-                {{ error }}
             </div>
-            {% endif %}
+        </form>
+
+        {% if error %}
+        <div class="error-message">
+            {{ error }}
+        </div>
+        {% endif %}
         </div>
     </div>
 
@@ -83,8 +83,7 @@
         const aiSearchBtn = document.getElementById('aiSearchBtn');
         if (aiSearchBtn) {
             aiSearchBtn.addEventListener('click', function() {
-                // 这里可以添加AI搜索的功能逻辑
-                alert('AI搜索功能');
+                window.location.href = '{{ url_for("ai_search") }}';
             });
         }
     </script>

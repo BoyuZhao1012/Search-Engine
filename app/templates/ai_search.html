@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI搜索 - 中科大校内文档搜索引擎</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="ai-search-page">
+    <canvas id="particles-canvas"></canvas>
+    <img src="{{ url_for('static', filename='images/校徽_ustc校徽 科大蓝.svg') }}" alt="USTC" class="ustc-badge">
+    
+    <!-- 顶部导航栏 -->
+    <nav class="ai-search-navbar">
+        <div class="navbar-left">
+            <a href="{{ url_for('index') }}" class="back-link">← 返回首页</a>
+            <span class="ai-search-title">AI搜索助手</span>
+        </div>
+        <div class="navbar-right">
+            <button class="clear-chat-btn" id="clearChatBtn" title="清除对话">清除对话</button>
+        </div>
+    </nav>
+
+    <!-- 对话区域 -->
+    <div class="ai-chat-container">
+        <div class="chat-messages" id="chatMessages">
+            <!-- 欢迎消息 -->
+            <div class="message ai-message">
+                <div class="message-avatar">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                </div>
+                <div class="message-content">
+                    <div class="message-text">
+                        <p>你好！我是AI搜索助手，可以帮你查找中科大校内文档相关信息。</p>
+                        <p>你可以问我：</p>
+                        <ul>
+                            <li>如何申请奖学金？</li>
+                            <li>学生证补办流程</li>
+                            <li>图书馆开放时间</li>
+                            <li>其他关于校内文档的问题</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 输入区域 -->
+        <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+                <div class="chat-input-box">
+                    <textarea 
+                        id="chatInput" 
+                        class="chat-input" 
+                        placeholder="输入你的问题..."
+                        rows="1"
+                    ></textarea>
+                    <button type="button" class="send-button" id="sendButton" disabled>
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-footer">
+                    <span class="input-hint">AI可能会出错，请验证重要信息</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ai-search.js') }}"></script>
+</body>
+</html>
+
