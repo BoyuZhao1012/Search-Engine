@@ -98,12 +98,12 @@ if [[ "$VENV_VALID" == false ]]; then
             echo "✅ 虚拟环境创建成功"
         else
             echo "❌ 虚拟环境创建失败，文件不完整"
-            echo "💡 请确保已安装 python3-venv: sudo apt install python3.12-venv"
+            echo "💡 请确保已安装 python3-venv: sudo apt install python${PYTHON_MAJOR_MINOR}-venv"
             exit 1
         fi
     else
         echo "❌ 虚拟环境创建失败"
-        echo "💡 请确保已安装 python3-venv: sudo apt install python3.12-venv"
+        echo "💡 请确保已安装 python3-venv: sudo apt install python${PYTHON_MAJOR_MINOR}-venv"
         exit 1
     fi
 fi

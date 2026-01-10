@@ -2,6 +2,12 @@
 """
 启动脚本：从项目根目录运行 Flask 应用
 """
+import os
+from dotenv import load_dotenv
+
+# 加载 .env 文件中的环境变量
+load_dotenv()
+
 from app.app import create_app
 
 app = create_app()

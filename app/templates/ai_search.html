@@ -17,6 +17,7 @@
             <span class="ai-search-title">AI搜索助手</span>
         </div>
         <div class="navbar-right">
+            <button class="api-key-btn" id="apiKeyBtn" title="设置API密钥">API设置</button>
             <button class="clear-chat-btn" id="clearChatBtn" title="清除对话">清除对话</button>
         </div>
     </nav>
@@ -61,10 +62,46 @@
                             <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
                         </svg>
                     </button>
+                    <button type="button" class="stop-button" id="stopButton" disabled>
+                        停止
+                    </button>
                 </div>
                 <div class="input-footer">
                     <span class="input-hint">AI可能会出错，请验证重要信息</span>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Key 设置弹窗 -->
+    <div class="modal-overlay" id="apiKeyModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>API 密钥设置</h3>
+                <button class="modal-close" id="closeApiKeyModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="apiKeyInput">DeepSeek API Key:</label>
+                    <input 
+                        type="password" 
+                        id="apiKeyInput" 
+                        class="api-key-input" 
+                        placeholder="输入你的 API 密钥"
+                    >
+                    <small class="form-hint">
+                        输入你的 DeepSeek API 密钥以启用 AI 搜索功能。密钥仅保存在浏览器本地，不会上传到服务器。
+                    </small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="apiKeyVisible"> 显示密钥
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="clearApiKeyBtn">清除</button>
+                <button class="btn-primary" id="saveApiKeyBtn">保存</button>
             </div>
         </div>
     </div>

@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, send_file
+from flask import Flask, render_template, request, jsonify, send_file, Response, stream_with_context
 import os
 import sys
 import mimetypes
@@ -13,9 +13,11 @@ if project_root not in sys.path:
 try:
     from .search import search_documents, get_document_by_path, get_documents_by_category
     from .template_filters import get_file_icon, highlight_text, get_file_category
+    from .vector_search import vector_search
 except ImportError:
     from search import search_documents, get_document_by_path, get_documents_by_category
     from template_filters import get_file_icon, highlight_text, get_file_category
+    from vector_search import vector_search
 
 from database.const import SEARCH_TOP_K, LOCAL_CACHE_DIR
 
@@ -125,6 +127,7 @@ def register_routes(app: Flask):
             data = request.get_json() or {}
             query = data.get('query', '').strip()
             conversation_history = data.get('history', [])  # 对话历史
+            api_key = data.get('api_key', '').strip()  # 用户提供的API key（可选）
             
             if not query:
                 return jsonify({
@@ -133,10 +136,12 @@ def register_routes(app: Flask):
                 }), 400
             
             # 执行RAG搜索（检索10个文档，LLM筛选后返回最多5个相关文档）
+            # 如果提供了API key，使用它；否则使用环境变量中的API key
             result = rag_engine.rag_search(
                 query=query,
                 conversation_history=conversation_history,
-                top_k=10  # 检索10个，LLM自我反思后筛选出最多5个相关文档
+                top_k=10,  # 检索10个，LLM自我反思后筛选出最多5个相关文档
+                api_key=api_key if api_key else None  # 传递API key（如果提供）
             )
             
             # 确保返回的数据结构完整
@@ -151,6 +156,75 @@ def register_routes(app: Flask):
         except Exception as e:
             import traceback
             print(f"AI搜索错误: {e}")
+            print(traceback.format_exc())
+            return jsonify({
+                'success': False,
+                'error': f'服务器错误: {str(e)}'
+            }), 500
+
+    @app.route('/api/ai/search/stream', methods=['POST'])
+    def api_ai_search_stream():
+        """AI搜索流式API接口（仅流式返回回答文本）"""
+        try:
+            data = request.get_json() or {}
+            query = data.get('query', '').strip()
+            conversation_history = data.get('history', [])  # 对话历史
+            api_key = data.get('api_key', '').strip()  # 用户提供的API key（可选）
+
+            if not query:
+                return jsonify({
+                    'success': False,
+                    'error': '查询内容不能为空'
+                }), 400
+
+            def generate():
+                for chunk in rag_engine.rag_search_stream(
+                    query=query,
+                    conversation_history=conversation_history,
+                    top_k=10,
+                    api_key=api_key if api_key else None
+                ):
+                    if not isinstance(chunk, str):
+                        continue
+                    # 直接把文本流给前端
+                    yield chunk
+
+            return Response(stream_with_context(generate()), mimetype='text/plain; charset=utf-8')
+
+        except Exception as e:
+            import traceback
+            print(f"AI流式搜索错误: {e}")
+            print(traceback.format_exc())
+            return jsonify({
+                'success': False,
+                'error': f'服务器错误: {str(e)}'
+            }), 500
+
+    @app.route('/api/ai/docs', methods=['POST'])
+    def api_ai_docs():
+        """仅返回相关文档列表（不生成回答），用于流式回答结束后快速展示文档"""
+        try:
+            data = request.get_json() or {}
+            query = data.get('query', '').strip()
+            top_k = int(data.get('top_k', 10))
+
+            if not query:
+                return jsonify({
+                    'success': False,
+                    'error': '查询内容不能为空'
+                }), 400
+
+            # 直接使用 RAGEngine 的检索入口（内部已接入 Hybrid Search + Reranker）
+            documents = rag_engine.retrieve_documents(query, top_k=top_k)
+
+            return jsonify({
+                'success': True,
+                'query': query,
+                'documents': documents
+            })
+        except Exception as e:
+            import traceback
+            print(f"AI文档检索错误: {e}")
             print(traceback.format_exc())
             return jsonify({
                 'success': False,

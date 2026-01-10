@@ -56,6 +56,7 @@
 - **HBase (HappyBase)** - 分布式数据库，存储文档索引
 - **DeepSeek API** - 大语言模型，用于 AI 问答
 - **OpenAI SDK** - 兼容 OpenAI 格式的 API 客户端
+- **python-dotenv** - 环境变量管理，支持 .env 文件
 - **Jieba** - 中文分词
 - **BeautifulSoup4** - 网页解析
 - **scikit-learn** - TF-IDF 向量化，关键词提取
@@ -115,7 +116,9 @@ Search-Engine/
 │   ├── stopwords.txt           # 停用词表
 │   └── file_key_info.json      # 关键词数据
 ├── jxjs.json                    # 分类映射配置
-├── run.py                      # 启动脚本
+├── run.py                      # 启动脚本（自动加载 .env 文件）
+├── .env                        # 环境变量配置（需自行创建，不提交到 Git）
+├── .env.example                # 环境变量配置示例
 ├── requirements.txt            # Python 依赖
 └── README.md                   # 项目文档
 ```
@@ -144,22 +147,45 @@ bash install.sh
 source .venv/bin/activate
 # Windows:
 .venv\Scripts\activate
-
+```
 
 ### 3. 配置环境变量
 
-创建 `.env` 文件或设置环境变量：
+#### 方式一：使用 .env 文件（推荐）
+
+在项目根目录创建 `.env` 文件：
 
 ```bash
 # DeepSeek API 配置（用于 AI 搜索功能）
+DEEPSEEK_API_KEY=your-api-key-here
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-chat
+
+# HBase 配置（可选，默认值已在 const.py 中设置）
+# HBASE_HOST=localhost
+# HBASE_PORT=9090
+```
+
+**注意**：将 `your-api-key-here` 替换为你的实际 DeepSeek API 密钥。
+
+
+#### 方式二：使用系统环境变量
+
+如果不想使用 `.env` 文件，也可以直接在系统中设置环境变量：
+
+```bash
+# Linux/Mac
 export DEEPSEEK_API_KEY="your-api-key-here"
 export DEEPSEEK_BASE_URL="https://api.deepseek.com"
 export DEEPSEEK_MODEL="deepseek-chat"
 
-# HBase 配置（可选，默认值已在 const.py 中设置）
-export HBASE_HOST="localhost"
-export HBASE_PORT="9090"
+# Windows (PowerShell)
+$env:DEEPSEEK_API_KEY="your-api-key-here"
+$env:DEEPSEEK_BASE_URL="https://api.deepseek.com"
+$env:DEEPSEEK_MODEL="deepseek-chat"
 ```
+
+**提示**：如果未配置 `DEEPSEEK_API_KEY`，AI 搜索功能将使用模拟模式（不会调用真实 API），但仍可正常使用基础搜索功能。
 
 ### 4. 数据准备
 
@@ -191,9 +217,11 @@ python database/upload2hbase.py
 
 ```bash
 # 确保 HBase 服务正在运行
-# 运行启动脚本
+# 运行启动脚本（会自动加载 .env 文件中的环境变量）
 python run.py
 ```
+
+**注意**：`run.py` 会自动加载项目根目录下的 `.env` 文件。如果使用系统环境变量，确保在启动前已正确设置。
 
 服务器将在 `http://localhost:5000` 启动
 
@@ -254,10 +282,19 @@ LOCAL_CACHE_DIR = "cache"       # 本地缓存目录
 
 ### RAG 配置（`app/rag.py`）
 
-通过环境变量配置：
-- `DEEPSEEK_API_KEY`: DeepSeek API 密钥
-- `DEEPSEEK_BASE_URL`: API 基础 URL（默认: https://api.deepseek.com）
-- `DEEPSEEK_MODEL`: 模型名称（默认: deepseek-chat）
+通过环境变量配置（推荐使用 `.env` 文件）：
+
+- `DEEPSEEK_API_KEY`: DeepSeek API 密钥（必需，用于 AI 搜索功能）
+- `DEEPSEEK_BASE_URL`: API 基础 URL（可选，默认: `https://api.deepseek.com`）
+- `DEEPSEEK_MODEL`: 模型名称（可选，默认: `deepseek-chat`）
+
+**配置方式**：
+1. **推荐**：在项目根目录创建 `.env` 文件，添加上述配置
+2. **备选**：使用系统环境变量（见"快速开始"章节）
+
+**验证配置**：
+- 配置正确：AI 搜索会调用真实的 DeepSeek API，生成智能回答
+- 未配置或配置错误：系统会使用模拟模式，仍可正常使用基础搜索功能
 
 
 ## 爬虫使用
@@ -323,9 +360,19 @@ app.run(host='0.0.0.0', port=5001)  # 修改端口号
 ### 4. AI 搜索不工作
 
 检查：
-- DeepSeek API Key 是否正确配置
-- 网络连接是否正常
-- API 配额是否充足
+- **API 密钥配置**：
+  - 确认已在 `.env` 文件中配置 `DEEPSEEK_API_KEY`，或设置了系统环境变量
+  - 确认 API 密钥格式正确（没有多余的空格或引号）
+  - 如果使用 `.env` 文件，确认文件位于项目根目录
+- **网络连接**：确认可以访问 `https://api.deepseek.com`
+- **API 配额**：确认 DeepSeek API 账户有足够的配额
+- **查看日志**：启动应用时查看控制台输出，确认是否成功加载 API 配置
+
+**调试方法**：
+1. 检查 `.env` 文件是否存在且格式正确
+2. 确认 `python-dotenv` 已安装（`pip install python-dotenv`）
+3. 查看应用启动日志，确认 API 客户端是否成功初始化
+4. 如果使用模拟模式，会在控制台看到相关提示
 
 ### 5. 爬虫失败
 
@@ -372,10 +419,14 @@ app.run(host='0.0.0.0', port=5001)  # 修改端口号
 
 ## 安全注意事项
 
-1. **API Key 保护**: 不要将 API Key 提交到版本控制系统
+1. **API Key 保护**: 
+   - 使用 `.env` 文件存储 API Key（已添加到 `.gitignore`）
+   - **绝对不要**将 API Key 提交到版本控制系统
+   - 不要将 API Key 硬编码在代码中
+   - 定期轮换 API Key，确保安全
 2. **文件访问**: 确保文件路径检查，防止路径遍历攻击
 3. **输入验证**: 对所有用户输入进行验证和清理
-4. **速率限制**: 对 API 请求进行速率限制
+4. **速率限制**: 对 API 请求进行速率限制，避免超出 API 配额
 
 
 ## 贡献指南

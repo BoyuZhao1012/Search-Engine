@@ -6,6 +6,7 @@ import os
 import re
 from typing import List, Dict, Optional
 from app.search import search_documents
+from app.hybrid_search import hybrid_search
 from openai import OpenAI
 from database.const import LOCAL_CACHE_DIR
 
@@ -31,6 +32,31 @@ class RAGEngine:
         else:
             self.client = None
     
+    def _get_llm_client(self, api_key: str = None):
+        """
+        获取OpenAI客户端
+        优先使用传入的API key，否则使用类中的client
+        
+        Args:
+            api_key: 可选的API key（如果提供，创建临时客户端）
+            
+        Returns:
+            OpenAI客户端，如果无法创建则返回None
+        """
+        if api_key:
+            # 使用传入的API key创建临时客户端
+            try:
+                return OpenAI(
+                    api_key=api_key,
+                    base_url=self.llm_base_url
+                )
+            except Exception as e:
+                print(f"使用传入的API key创建客户端失败: {e}")
+                return None
+        else:
+            # 使用类中的client
+            return self.client
+    
     def retrieve_documents(self, query: str, top_k: int = 5) -> List[Dict]:
         """
         检索相关文档
@@ -42,9 +68,29 @@ class RAGEngine:
         Returns:
             相关文档列表
         """
-        # 使用现有的搜索功能检索文档
-        search_result = search_documents(query, limit=top_k, page=1, per_page=top_k)
-        return search_result.get('results', [])
+        # 根据配置决定使用哪种检索模式：
+        # - keyword: 仅关键词检索（保持原有行为）
+        # - vector: 仅向量检索（基于 chunk 向量映射回文档）
+        # - hybrid: 关键词 + 向量混合（并行召回 + 融合排序）
+        import os
+        mode = os.getenv('HYBRID_SEARCH_MODE', 'keyword').lower()
+
+        if mode == 'keyword':
+            # 保持原来的关键词检索逻辑
+            search_result = search_documents(query, limit=top_k, page=1, per_page=top_k)
+            docs = search_result.get('results', [])
+        elif mode in ('vector', 'hybrid'):
+            # 使用 Hybrid Search 层（内部会并行调用 keyword/vector，并根据 mode 行为）
+            docs = hybrid_search(query, top_k=top_k, mode=mode)
+        else:
+            # 非法配置时回退到关键词检索
+            search_result = search_documents(query, limit=top_k, page=1, per_page=top_k)
+            docs = search_result.get('results', [])
+
+        # 可选：对已经融合好的文档做 rerank，仅改变排序，不改变召回集合
+        if self._should_use_reranker():
+            return self._rerank_documents(query, docs)
+        return docs
 
     def _read_document_content(self, hdfs_path: str, max_length: int = 500) -> str:
         """
@@ -173,7 +219,7 @@ class RAGEngine:
         
         return "\n".join(context_parts)
     
-    def generate_response(self, query: str, context: str, conversation_history: List[Dict] = None) -> Dict:
+    def generate_response(self, query: str, context: str, conversation_history: List[Dict] = None, api_key: str = None) -> Dict:
         """
         生成AI回答
         
@@ -185,12 +231,13 @@ class RAGEngine:
         Returns:
             包含回答和引用的字典
         """
-        if self.use_mock:
-            # 模拟模式：返回基于上下文的简单回答
+        if self.use_mock and not api_key:
+            # 模拟模式：返回基于上下文的简单回答（只有在没有API key且没有传入API key时）
             return self._mock_generate(query, context)
         else:
-            # 实际LLM调用（需要实现）
-            return self._llm_generate(query, context, conversation_history)
+            # 实际LLM调用
+            llm_client = self._get_llm_client(api_key)
+            return self._llm_generate(query, context, conversation_history, llm_client)
     
     def _mock_generate(self, query: str, context: str) -> Dict:
         """
@@ -261,7 +308,7 @@ class RAGEngine:
             'context_used': documents_found
         }
     
-    def _llm_generate_with_reflection(self, query: str, context: str, conversation_history: List[Dict] = None) -> Dict:
+    def _llm_generate_with_reflection(self, query: str, context: str, conversation_history: List[Dict] = None, llm_client = None) -> Dict:
         """
         使用经过LLM筛选后的文档生成回答（改进版：明确说明只使用相关文档）
         
@@ -270,7 +317,9 @@ class RAGEngine:
             context: 文档上下文（已经过LLM筛选，只包含相关文档）
             conversation_history: 对话历史
         """
-        if not self.client:
+        if not llm_client:
+            llm_client = self._get_llm_client()
+        if not llm_client:
             return self._mock_generate(query, context)
         
         try:
@@ -301,7 +350,7 @@ class RAGEngine:
             messages.append({"role": "user", "content": user_content})
 
             # 调用LLM API
-            response = self.client.chat.completions.create(
+            response = llm_client.chat.completions.create(
                 model=self.llm_model,
                 messages=messages,
                 temperature=0.7,
@@ -337,7 +386,7 @@ class RAGEngine:
             # 退回模拟模式
             return self._mock_generate(query, context)
     
-    def _llm_generate(self, query: str, context: str, conversation_history: List[Dict] = None) -> Dict:
+    def _llm_generate(self, query: str, context: str, conversation_history: List[Dict] = None, llm_client = None) -> Dict:
         """
         调用真实LLM生成回答
         
@@ -346,7 +395,9 @@ class RAGEngine:
             context: 文档上下文（如果为空，则直接回答，不基于文档）
             conversation_history: 对话历史
         """
-        if not self.client:
+        if not llm_client:
+            llm_client = self._get_llm_client()
+        if not llm_client:
             return self._mock_generate(query, context)
         
         try:
@@ -382,7 +433,7 @@ class RAGEngine:
             messages.append({"role": "user", "content": user_content})
 
             # 调用LLM API
-            response = self.client.chat.completions.create(
+            response = llm_client.chat.completions.create(
                 model = self.llm_model,
                 messages = messages,
                 temperature = 0.7,
@@ -417,9 +468,67 @@ class RAGEngine:
             traceback.print_exc()
             # 退回模拟模式
             return self._mock_generate(query, context)
-        
-        
     
+    def _llm_generate_stream(self, query: str, context: str, conversation_history: List[Dict] = None, llm_client = None):
+        """
+        调用真实LLM流式生成回答（yield 文本增量）。
+        仅返回回答文本增量，不返回sources/documents，方便前端逐字显示。
+        """
+        if not llm_client:
+            llm_client = self._get_llm_client()
+        if not llm_client:
+            # 没有可用客户端时，退回模拟模式，一次性yield完整回答
+            mock = self._mock_generate(query, context)
+            yield mock.get('answer', '')
+            return
+
+        # 构建系统提示词，与 _llm_generate 保持一致
+        if context and context.strip() and "未找到相关文档" not in context:
+            system_prompt = "你是一个中科大校内文档搜索助手。请根据提供的文档信息回答用户的问题。如果文档中没有相关信息，请诚实说明。"
+        else:
+            system_prompt = "你是一个友好的AI助手，可以帮助用户回答各种问题。"
+
+        messages = [
+            {"role": "system", "content": system_prompt}
+        ]
+
+        if conversation_history:
+            for msg in conversation_history[-3:]:
+                role = msg.get('role', 'user')
+                content = msg.get('content', '')
+                if role in ['user', 'assistant']:
+                    messages.append({"role": role, "content": content})
+
+        if context and context.strip() and "未找到相关文档" not in context:
+            user_content = f"## 相关文档信息：\n{context}\n\n## 用户问题：\n{query}\n\n请根据上述文档信息回答用户的问题。"
+        else:
+            user_content = query
+
+        messages.append({"role": "user", "content": user_content})
+
+        try:
+            stream_resp = llm_client.chat.completions.create(
+                model=self.llm_model,
+                messages=messages,
+                temperature=0.7,
+                max_tokens=1000,
+                stream=True
+            )
+
+            for chunk in stream_resp:
+                delta = getattr(chunk.choices[0], "delta", None)
+                if not delta:
+                    continue
+                piece = getattr(delta, "content", None)
+                if piece:
+                    yield piece
+        except Exception as e:
+            print(f"LLM 流式API 调用错误: {e}")
+            import traceback
+            traceback.print_exc()
+            # 出错时退回一次性生成
+            fallback = self._mock_generate(query, context)
+            yield fallback.get('answer', '')
     def _build_prompt(self, query: str, context: str, conversation_history: List[Dict] = None) -> str:
         """
         构建LLM提示词
@@ -502,7 +611,7 @@ class RAGEngine:
         # 其他情况：默认需要检索（保守策略）
         return True
     
-    def _llm_reflect_and_filter(self, query: str, documents: List[Dict]) -> List[Dict]:
+    def _llm_reflect_and_filter(self, query: str, documents: List[Dict], llm_client = None) -> List[Dict]:
         """
         LLM 自我反思：判断哪些文档真正相关，过滤掉不相关的文档
         
@@ -513,7 +622,9 @@ class RAGEngine:
         Returns:
             筛选后的相关文档列表（最多5个）
         """
-        if not documents or not self.client:
+        if not llm_client:
+            llm_client = self._get_llm_client()
+        if not documents or not llm_client:
             # 如果没有文档或没有 LLM 客户端，直接返回原列表
             return documents[:5] if documents else []
         
@@ -552,7 +663,7 @@ class RAGEngine:
                 {"role": "user", "content": reflection_prompt}
             ]
             
-            response = self.client.chat.completions.create(
+            response = llm_client.chat.completions.create(
                 model=self.llm_model,
                 messages=messages,
                 temperature=0.3,  # 降低温度，提高判断准确性
@@ -597,7 +708,133 @@ class RAGEngine:
             # 出错时返回前5个文档（保守策略）
             return documents[:5]
     
-    def rag_search(self, query: str, conversation_history: List[Dict] = None, top_k: int = 10) -> Dict:
+    
+    def _should_use_reranker(self) -> bool:
+        """
+        判断是否启用 reranker 层（只对已召回的文档做重排，不参与召回）。
+        默认关闭，通过环境变量 RERANKER_ENABLED 控制：
+        - '1' / 'true' / 'yes'（忽略大小写）表示开启
+        """
+        import os
+        flag = os.getenv('RERANKER_ENABLED', '0').strip().lower()
+        return flag in ('1', 'true', 'yes')
+    
+    def _rerank_documents(self, query: str, documents: List[Dict]) -> List[Dict]:
+        """
+        使用 cross-encoder 风格的 LLM 作为 reranker：
+        - 只对 hybrid_search / 关键词检索返回的 top_k 文档进行重排
+        - 只改变排序，不改变召回的文档集合
+        - 输入对为 (query, chunk_text)，其中 chunk_text 为文档内容摘要
+        """
+        if not documents:
+            return documents
+        
+        llm_client = self._get_llm_client()
+        if not llm_client:
+            # 没有可用 LLM 客户端时，保持原排序不变
+            return documents
+        
+        try:
+            # 为每个文档构建一个简短的内容片段，用于 cross-encoder 打分
+            doc_blocks = []
+            for idx, doc in enumerate(documents, 1):
+                file_name = doc.get('file_name', '未知文件')
+                hdfs_path = doc.get('hdfs_path', '')
+                # 复用现有的内容读取逻辑，避免重复实现
+                snippet = self._read_document_content(hdfs_path, max_length=400)
+                if not snippet:
+                    snippet = f"[无内容摘要，仅标题可用]"
+                block = (
+                    f"文档编号: {idx}\n"
+                    f"标题: {file_name}\n"
+                    f"片段: {snippet}\n"
+                )
+                doc_blocks.append(block)
+            
+            docs_text = "\n\n".join(doc_blocks)
+            
+            # 构建 rerank 提示词：要求模型对每个文档给出 0-1 的相关性分数
+            system_prompt = (
+                "你是一个文档相关性排序助手。"
+                "请根据用户查询与文档片段之间的语义匹配程度，为每个文档打一个 0 到 1 之间的小数分数，"
+                "1 表示非常相关，0 表示完全不相关。"
+            )
+            
+            user_content = f"""用户查询：
+{query}
+
+候选文档（每个包含标题和正文片段）：
+{docs_text}
+
+请只输出评分结果，每行一个文档，格式严格为：
+文档编号: <数字>, 分数: <0到1之间的小数>
+例如：
+文档编号: 1, 分数: 0.85
+文档编号: 2, 分数: 0.10
+...
+不要输出任何其他说明性文字。"""
+            
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_content}
+            ]
+            
+            response = llm_client.chat.completions.create(
+                model=self.llm_model,
+                messages=messages,
+                temperature=0.0,
+                max_tokens=500,
+                stream=False
+            )
+            
+            answer = response.choices[0].message.content.strip()
+            
+            # 解析 LLM 返回的“文档编号: x, 分数: y”列表
+            import re
+            pattern = re.compile(r"文档编号:\s*(\d+)\s*,\s*分数:\s*([0-1](?:\.\d+)?|\.\d+)")
+            scores_by_idx = {}
+            for line in answer.splitlines():
+                m = pattern.search(line)
+                if not m:
+                    continue
+                idx_str, score_str = m.groups()
+                try:
+                    idx = int(idx_str)
+                    score = float(score_str)
+                except ValueError:
+                    continue
+                if 1 <= idx <= len(documents):
+                    # 截断到 [0, 1]
+                    score = max(0.0, min(1.0, score))
+                    scores_by_idx[idx - 1] = score  # 转为 0-based index
+            
+            if not scores_by_idx:
+                # 解析失败时，保持原顺序
+                return documents
+            
+            # 为每个文档附加 rerank_score，并按该分数重新排序
+            indexed_docs = list(enumerate(documents))  # (idx, doc)
+            indexed_docs.sort(
+                key=lambda x: scores_by_idx.get(x[0], 0.0),  # 默认 0 分
+                reverse=True
+            )
+            
+            reranked_docs = []
+            for idx, doc in indexed_docs:
+                doc_copy = dict(doc)
+                doc_copy['rerank_score'] = scores_by_idx.get(idx, 0.0)
+                reranked_docs.append(doc_copy)
+            
+            return reranked_docs
+        
+        except Exception as e:
+            print(f"Reranker 重排出错: {e}")
+            import traceback
+            traceback.print_exc()
+            # 出错时回退到原始排序
+            return documents
+    
+    def rag_search(self, query: str, conversation_history: List[Dict] = None, top_k: int = 10, api_key: str = None) -> Dict:
         """
         RAG搜索：检索+LLM自我反思+生成（或直接生成）
         
@@ -612,7 +849,7 @@ class RAGEngine:
         # 判断是否需要检索文档
         if not self._needs_document_retrieval(query):
             # 不需要检索：直接使用LLM回答（不传文档上下文）
-            response = self.generate_response(query, "", conversation_history)
+            response = self.generate_response(query, "", conversation_history, api_key)
             return {
                 'answer': response['answer'],
                 'sources': [],
@@ -625,9 +862,11 @@ class RAGEngine:
         all_documents = self.retrieve_documents(query, top_k=top_k)
         
         # 2. LLM 自我反思：筛选出真正相关的文档（最多5个）
-        if all_documents and self.client:
+        # 获取LLM客户端（优先使用传入的API key，否则使用类中的client）
+        llm_client = self._get_llm_client(api_key)
+        if all_documents and llm_client:
             # 只有在有 LLM 客户端时才进行自我反思
-            filtered_documents = self._llm_reflect_and_filter(query, all_documents)
+            filtered_documents = self._llm_reflect_and_filter(query, all_documents, llm_client)
         else:
             # 没有 LLM 客户端或没有文档，直接使用前5个
             filtered_documents = all_documents[:5] if all_documents else []
@@ -645,7 +884,7 @@ class RAGEngine:
         context = self.build_context(filtered_documents)
         
         # 5. 生成回答（使用改进的 prompt，明确说明只使用相关文档）
-        response = self._llm_generate_with_reflection(query, context, conversation_history)
+        response = self._llm_generate_with_reflection(query, context, conversation_history, llm_client)
         
         # 6. 返回结果
         return {
@@ -654,6 +893,36 @@ class RAGEngine:
             'documents': filtered_documents,  # 返回筛选后的文档用于前端显示
             'query': query
         }
+
+    def rag_search_stream(self, query: str, conversation_history: List[Dict] = None, top_k: int = 10, api_key: str = None):
+        """
+        RAG 流式搜索：检索 + LLM 自我反思 + 流式生成回答。
+        只流式输出回答文本，不返回sources/documents，由前端负责逐字显示。
+        """
+        # 判断是否需要检索文档
+        if not self._needs_document_retrieval(query):
+            context = ""
+        else:
+            # 需要检索：复用现有检索+过滤逻辑
+            all_documents = self.retrieve_documents(query, top_k=top_k)
+
+            llm_client = self._get_llm_client(api_key)
+            if all_documents and llm_client:
+                filtered_documents = self._llm_reflect_and_filter(query, all_documents, llm_client)
+            else:
+                filtered_documents = all_documents[:5] if all_documents else []
+
+            if not filtered_documents:
+                # 没有相关文档时，直接给出提示文本
+                yield f"关于「{query}」这个问题，我在校内文档库中没有找到真正相关的文档。\n建议尝试使用不同的关键词或更具体的问题描述。"
+                return
+
+            context = self.build_context(filtered_documents)
+
+        llm_client = self._get_llm_client(api_key)
+        for piece in self._llm_generate_stream(query, context, conversation_history, llm_client):
+            if piece:
+                yield piece
 
 
 # 全局RAG引擎实例

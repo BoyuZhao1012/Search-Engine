@@ -17,9 +17,9 @@ def test_search():
     print("测试搜索功能")
     print("=" * 50)
     
-    # 测试搜索"马克思"
-    print("\n1. 搜索 '马克思':")
-    results = search_documents("马克思", limit=10)
+    # 测试搜索
+    print("\n1. 搜索 '人工智能':")
+    results = search_documents("人工智能", limit=10)
     print(f"找到 {len(results)} 个结果")
     for i, result in enumerate(results[:5], 1):
         print(f"  {i}. {result['file_name']} (分数: {result['score']:.2f})")
