@@ -6,9 +6,9 @@
     <title>文件预览 - {{ file_name }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+<body class="search-results-page">
     <canvas id="particles-canvas"></canvas>
-    <a href="{{ url_for('index') }}" class="back-home-button">← 返回首页</a>
+    <a href="javascript:void(0);" class="back-home-button" onclick="if (document.referrer) { window.history.back(); } else { window.location.href='{{ url_for('index') }}'; }">← 返回</a>
     <img src="{{ url_for('static', filename='images/校徽_ustc校徽 科大蓝.svg') }}" alt="USTC" class="ustc-badge">
     <div class="container">
         <div class="preview-container">
@@ -16,13 +16,13 @@
                 <h1>{{ file_name }}</h1>
                 <div class="preview-actions">
                     <a href="{{ url_for('download_file', file_path=file_path.replace('/', '|')) }}">下载文件</a>
-                    <a href="{{ url_for('index') }}">返回首页</a>
+                    <a href="javascript:void(0);" onclick="if (document.referrer) { window.history.back(); } else { window.location.href='{{ url_for('index') }}'; }">返回</a>
                 </div>
             </div>
             <div class="preview-content">{{ content }}</div>
         </div>
     </div>
-    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/particles.js') }}"></script>
 </body>
 </html>
 

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="ai-search-page">
+    <!-- 星空背景画布，与主页共享 -->
     <canvas id="particles-canvas"></canvas>
     <img src="{{ url_for('static', filename='images/校徽_ustc校徽 科大蓝.svg') }}" alt="USTC" class="ustc-badge">
     
@@ -106,7 +107,9 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+    <!-- Three.js 用于 3D 星空背景，与主页保持一致 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script type="module" src="{{ url_for('static', filename='js/particles.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ai-search.js') }}"></script>
 </body>

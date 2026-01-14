@@ -157,8 +157,12 @@
             }
         }
 
-        // 点击搜索框时显示历史
+        // 点击/聚焦搜索框时显示历史
         searchInput.addEventListener('focus', function() {
+            showSearchHistory();
+        });
+        // 即便已经处于焦点，再次点击也能重新展开历史
+        searchInput.addEventListener('click', function() {
             showSearchHistory();
         });
 

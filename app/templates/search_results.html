@@ -6,7 +6,7 @@
     <title>搜索结果 - 中科大校内文档搜索引擎</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+<body class="search-results-page">
     <canvas id="particles-canvas"></canvas>
     <a href="{{ url_for('index') }}" class="back-home-button">← 返回首页</a>
     <img src="{{ url_for('static', filename='images/校徽_ustc校徽 科大蓝.svg') }}" alt="USTC" class="ustc-badge">
@@ -129,7 +129,7 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/particles.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/search-history.js') }}"></script>
 </body>

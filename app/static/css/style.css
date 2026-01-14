@@ -10,8 +10,9 @@ body {
         sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background: #e8eaf0;
-    color: #000000;
+    /* 星空背景页面使用纯黑作为底色，避免顶部留白 */
+    background: #000000;
+    color: #e8eaf0;
     min-height: 100vh;
     position: relative;
     overflow-x: hidden;
@@ -19,12 +20,12 @@ body {
 
 /* 主页专用背景 */
 body.home-page {
-    background: #f0f2f5;
+    background: #000000;
 }
 
 /* AI搜索页面专用背景 */
 body.ai-search-page {
-    background: #f0f2f5;
+    background: #000000;
     overflow: hidden;
 }
 
@@ -51,7 +52,8 @@ body.ai-search-page {
     align-items: center;
     justify-content: space-between;
     padding: 0 24px;
-    background: #f0f2f5;
+    /* 半透明导航栏，露出星空背景 */
+    background: rgba(0, 0, 0, 0.3);
     border-bottom: none;
     z-index: 1000;
 }
@@ -88,6 +90,13 @@ body.ai-search-page {
     opacity: 0.9;          /* 透明度（可选） */
     cursor: pointer;       /* 鼠标悬停时显示手型光标（可选） */
     transition: opacity 0.2s, transform 0.2s;  /* 过渡效果（可选） */
+    /* 按钮同款浅灰背景 + 轻微圆角，让徽标融入整体UI */
+    background: rgba(232, 234, 240, 0.75);
+    border: 1px solid #000000;
+    border-radius: 50%;
+    padding: 10px;
+    box-sizing: content-box;
+    backdrop-filter: blur(10px);
 }
 
 .ustc-badge:hover {
@@ -160,11 +169,12 @@ body.ai-search-page {
 .home-container {
     min-height: 100vh;
     display: flex;
-    align-items: center;
+    /* 搜索框放在上半部分中间偏下 */
+    align-items: flex-start;
     justify-content: center;
     position: relative;
     z-index: 1;
-    padding: 80px 20px 40px;
+    padding: 180px 20px 40px;
 }
 
 .home-content {
@@ -462,35 +472,38 @@ body.ai-search-page {
 }
 
 .info-section {
-    background: #e8eaf0;
+    /* 文档分类整体“气泡”面板：风格与搜索结果卡片一致的深灰系 */
+    background: #1f2933;
     border-radius: 16px;
     padding: 32px;
     margin-top: 30px;
-    border: 1px solid #e6e9ef;
-    box-shadow: 0 14px 40px rgba(31, 45, 61, 0.08);
+    border: 1px solid #3b4a5a;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
     position: relative;
     z-index: 1;
+    color: #e5edf7;
 }
 
 .info-section h2 {
     margin-bottom: 16px;
-    color: #000000;
+    color: #f9fafb;
     font-size: 1.5rem;
     font-weight: 600;
 }
 
 .info-section ul {
     list-style-position: inside;
-    color: #000000;
+    color: #e5edf7;
     line-height: 1.8;
     font-size: 15px;
 }
 
 .info-section p {
-    color: #000000;
+    color: #cbd5f5;
     font-size: 15px;
 }
 
+/* 结果页通用布局 */
 .results-section {
     margin-top: 20px;
 }
@@ -500,7 +513,7 @@ body.ai-search-page {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
-    color: #000000;
+    color: #e5e7eb;
 }
 
 .results-header h2 {
@@ -510,8 +523,8 @@ body.ai-search-page {
 
 .results-count {
     font-size: 0.95rem;
-    opacity: 0.8;
-    color: #000000;
+    opacity: 0.9;
+    color: #cbd5f5;
 }
 
 .results-list {
@@ -521,11 +534,13 @@ body.ai-search-page {
 }
 
 .result-item {
-    background: #e8eaf0;
+    /* 搜索结果卡片：深灰蓝背景，整体统一且突出文字 */
+    background: #1f2933;
     border-radius: 14px;
     padding: 24px;
-    box-shadow: 0 14px 40px rgba(31, 45, 61, 0.08);
-    border: 1px solid #e6e9ef;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+    border: 1px solid #3b4a5a;
+    color: #e5edf7;
     transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
 }
 
@@ -551,20 +566,20 @@ body.ai-search-page {
     flex: 1;
     font-size: 1.15rem;
     font-weight: 600;
-    color: #000000;
+    color: #f9fafb;
     margin: 0;
     min-width: 200px;
 }
 
 .file-name mark {
-    background: #c8cbd4;
+    background: rgba(148, 163, 184, 0.35);
     padding: 2px 4px;
     border-radius: 3px;
 }
 
 .score {
-    background: #d8dce4;
-    color: #000000;
+    background: rgba(148, 163, 184, 0.24);
+    color: #e5edf7;
     padding: 6px 14px;
     border-radius: 14px;
     font-size: 0.9rem;
@@ -574,10 +589,10 @@ body.ai-search-page {
 .result-path {
     margin: 14px 0;
     padding: 12px;
-    background: #e0e2e8;
+    background: rgba(15, 23, 42, 0.85);
     border-radius: 10px;
     font-size: 0.95rem;
-    color: #000000;
+    color: #e5edf7;
     word-break: break-all;
     border: 1px dashed #e1e5ec;
 }
@@ -591,7 +606,7 @@ body.ai-search-page {
 .result-high-freq strong {
     display: block;
     margin-bottom: 8px;
-    color: #000000;
+    color: #e5edf7;
     font-size: 1rem;
 }
 
@@ -603,8 +618,8 @@ body.ai-search-page {
 }
 
 .keyword-tag {
-    background: #d4d8e4;
-    color: #000000;
+    background: rgba(148, 163, 184, 0.24);
+    color: #e5edf7;
     padding: 6px 12px;
     border-radius: 14px;
     font-size: 0.85rem;
@@ -612,8 +627,8 @@ body.ai-search-page {
 }
 
 .high-freq-tag {
-    background: #d8dce4;
-    color: #000000;
+    background: rgba(148, 163, 184, 0.24);
+    color: #e5edf7;
     padding: 6px 12px;
     border-radius: 14px;
     font-size: 0.85rem;
@@ -800,22 +815,23 @@ body.ai-search-page {
 
 .category-card {
     padding: 20px;
-    background: #e8eaf0;
+    /* 分类列表卡片：深灰色气泡风格 */
+    background: #374151;
     border-radius: 12px;
     text-align: center;
     transition: all 0.2s;
-    border: 1px solid #e6e9ef;
-    box-shadow: 0 4px 12px rgba(31, 45, 61, 0.06);
+    border: 1px solid #4b5563;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
 }
 
 .category-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(31, 45, 61, 0.12);
-    border-color: #d8deea;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+    border-color: #6b7280;
 }
 
 .category-card a {
-    color: #000000;
+    color: #f9fafb;
     text-decoration: none;
     font-size: 1rem;
     font-weight: 500;
@@ -824,28 +840,29 @@ body.ai-search-page {
 }
 
 .category-card:hover a {
-    color: #000000;
+    color: #ffffff;
 }
 
 /* 统一按钮样式 */
 .result-actions a {
     display: inline-block;
     margin-right: 10px;
-    padding: 8px 16px;
-    background: #e0e2e8;
-    color: #000000;
+    padding: 8px 14px;
+    background: rgba(31, 41, 55, 0.9);
+    color: #e5edf7;
     text-decoration: none;
-    border-radius: 8px;
-    border: 1px solid #d4d7dd;
-    font-size: 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.65);
+    font-size: 13px;
     font-weight: 500;
-    transition: all 0.2s;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 
 .result-actions a:hover {
-    background: #e8eaf0;
-    box-shadow: 0 2px 8px rgba(31, 45, 61, 0.1);
-    border-color: #c8ccd3;
+    background: linear-gradient(135deg, #4b5563, #1f2937);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.6);
+    border-color: #e5edf7;
+    transform: translateY(-1px);
 }
 
 /* 分页样式 */
@@ -1152,8 +1169,9 @@ body.ai-search-page {
     align-items: center;
     justify-content: space-between;
     padding: 0 24px;
-    background: rgba(255, 255, 255, 0.95);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    /* 半透明深色导航栏，露出星空背景 */
+    background: rgba(0, 0, 0, 0.4);
+    border-bottom: none;
     z-index: 1000;
     backdrop-filter: blur(10px);
 }
@@ -1165,7 +1183,7 @@ body.ai-search-page {
 }
 
 .back-link {
-    color: #000000;
+    color: #e8eaf0;
     text-decoration: none;
     font-size: 14px;
     padding: 6px 12px;
@@ -1174,21 +1192,21 @@ body.ai-search-page {
 }
 
 .back-link:hover {
-    background: rgba(0, 0, 0, 0.05);
+    background: rgba(248, 250, 252, 0.08);
 }
 
 .ai-search-title {
     font-size: 16px;
     font-weight: 600;
-    color: #000000;
+    color: #e8eaf0;
 }
 
 .api-key-btn {
     padding: 8px 16px;
-    background: transparent;
-    border: 1px solid rgba(0, 0, 0, 0.2);
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.6);
     border-radius: 6px;
-    color: #000000;
+    color: #e5e7eb;
     font-size: 14px;
     cursor: pointer;
     transition: all 0.2s;
@@ -1196,24 +1214,24 @@ body.ai-search-page {
 }
 
 .api-key-btn:hover {
-    background: rgba(0, 0, 0, 0.05);
-    border-color: rgba(0, 0, 0, 0.3);
+    background: rgba(30, 64, 175, 0.85);
+    border-color: rgba(191, 219, 254, 0.9);
 }
 
 .clear-chat-btn {
     padding: 8px 16px;
-    background: transparent;
-    border: 1px solid rgba(0, 0, 0, 0.2);
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.6);
     border-radius: 6px;
-    color: #000000;
+    color: #e5e7eb;
     font-size: 14px;
     cursor: pointer;
     transition: all 0.2s;
 }
 
 .clear-chat-btn:hover {
-    background: rgba(0, 0, 0, 0.05);
-    border-color: rgba(0, 0, 0, 0.3);
+    background: rgba(30, 64, 175, 0.85);
+    border-color: rgba(191, 219, 254, 0.9);
 }
 
 /* AI聊天容器 */
@@ -1281,16 +1299,18 @@ body.ai-search-page {
 }
 
 .user-message .message-content {
-    background: #0078d4;
-    color: #ffffff;
+    /* 用户消息：深蓝渐变气泡，配合星空背景 */
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.95), rgba(59, 130, 246, 0.95));
+    color: #f9fafb;
     border-radius: 18px 18px 4px 18px;
 }
 
 .ai-message .message-content {
-    background: rgba(255, 255, 255, 0.95);
-    color: #000000;
+    /* AI 消息：半透明深色卡片，让星空可以在四周隐约透出 */
+    background: rgba(15, 23, 42, 0.92);
+    color: #e5e7eb;
     border-radius: 18px 18px 18px 4px;
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(148, 163, 184, 0.6);
 }
 
 .message-avatar {
@@ -1440,8 +1460,9 @@ body.ai-search-page {
     bottom: 0;
     left: 0;
     right: 0;
-    background: rgba(255, 255, 255, 0.95);
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    /* 底部输入区域也使用半透明深色，让星空铺满全屏 */
+    background: rgba(0, 0, 0, 0.5);
+    border-top: 1px solid rgba(15, 23, 42, 0.8);
     padding: 16px 24px;
     z-index: 1000;
     backdrop-filter: blur(10px);
@@ -1456,16 +1477,16 @@ body.ai-search-page {
     display: flex;
     align-items: flex-end;
     gap: 8px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(0, 0, 0, 0.2);
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.6);
     border-radius: 24px;
     padding: 8px 16px;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .chat-input-box:focus-within {
-    border-color: #0078d4;
-    box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.1);
+    border-color: rgba(191, 219, 254, 0.95);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
 }
 
 .chat-input {
@@ -1474,7 +1495,7 @@ body.ai-search-page {
     outline: none;
     background: transparent;
     font-size: 15px;
-    color: #000000;
+    color: #f9fafb;
     resize: none;
     max-height: 200px;
     overflow-y: auto;
@@ -1484,7 +1505,7 @@ body.ai-search-page {
 }
 
 .chat-input::placeholder {
-    color: #616161;
+    color: #9ca3af;
 }
 
 .chat-input:disabled {

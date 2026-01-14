@@ -1,240 +1,333 @@
-/**
- * 3D 动态粒子效果 - 增强版
- 
- */
-class Particles3D {
+// --- 星空银河背景配置 ---
+const CONFIG = {
+    count: 150000,          // 粒子数量
+    radius: 7,              // 银河半径
+    branches: 5,            // 旋臂数量
+    spin: 1.2,              // 旋转扭曲度
+    randomness: 0.35,       // 散射程度
+    randomnessPower: 3.5,   // 聚集指数
+
+    // 冰蓝色星空配色
+    insideColor: '#ffffff',
+    middleColor: '#84d9f5',
+    outsideColor: '#1565c0'
+};
+
+class GalaxyBackground {
     constructor(canvasId = 'particles-canvas') {
+        if (typeof THREE === 'undefined') {
+            console.warn('Three.js is not loaded, waiting...');
+            setTimeout(() => this.init(), 100);
+            return;
+        }
+
         this.canvas = document.getElementById(canvasId);
         if (!this.canvas) {
             console.warn('Particles canvas not found');
             return;
         }
-        
-        this.ctx = this.canvas.getContext('2d');
-        this.particles = [];
-        this.particleCount = 150; // 增加粒子数量
-        this.maxDistance = 180; // 增加连线距离
-        this.mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+        this.scene = null;
+        this.camera = null;
+        this.renderer = null;
+        this.points = null;
+        this.bgStars = null;
         this.animationId = null;
-        this.time = 0;
-        this.centerX = window.innerWidth / 2;
-        this.centerY = window.innerHeight / 2;
-        
+        this.clock = new THREE.Clock();
+        this.mouseX = 0;
+        this.mouseY = 0;
+        this.targetX = 0;
+        this.targetY = 0;
+        this.zoomDistance = 8;
+
         this.init();
     }
-    
+
     init() {
-        this.resize();
-        this.createParticles();
+        if (typeof THREE === 'undefined') return;
+
+        this.scene = new THREE.Scene();
+        this.scene.fog = new THREE.FogExp2(0x000000, 0.03);
+
+        this.camera = new THREE.PerspectiveCamera(
+            75,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            100
+        );
+        this.camera.position.set(0, 4, 8);
+
+        this.renderer = new THREE.WebGLRenderer({
+            canvas: this.canvas,
+            antialias: false,
+            powerPreference: 'high-performance',
+            alpha: true
+        });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const particleTexture = this.createGlowingParticleTexture();
+        this.generateGalaxy(particleTexture);
+        this.generateBackgroundStars();
         this.bindEvents();
         this.animate();
     }
-    
-    resize() {
-        this.canvas.width = window.innerWidth;
-        this.canvas.height = window.innerHeight;
-        this.centerX = window.innerWidth / 2;
-        this.centerY = window.innerHeight / 2;
+
+    createGlowingParticleTexture() {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = 64;
+        tempCanvas.height = 64;
+        const ctx = tempCanvas.getContext('2d');
+
+        const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        gradient.addColorStop(0.1, 'rgba(255, 255, 255, 0.8)');
+        gradient.addColorStop(0.3, 'rgba(255, 255, 255, 0.2)');
+        gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 64, 64);
+
+        const texture = new THREE.Texture(tempCanvas);
+        texture.needsUpdate = true;
+        return texture;
     }
-    
-    createParticles() {
-        this.particles = [];
-        for (let i = 0; i < this.particleCount; i++) {
-            const angle = (Math.PI * 2 * i) / this.particleCount;
-            const radius = Math.random() * Math.min(this.canvas.width, this.canvas.height) * 0.4;
-            this.particles.push({
-                x: this.centerX + Math.cos(angle) * radius + (Math.random() - 0.5) * 200,
-                y: this.centerY + Math.sin(angle) * radius + (Math.random() - 0.5) * 200,
-                z: Math.random() * 1500,
-                vx: (Math.random() - 0.5) * 0.8,
-                vy: (Math.random() - 0.5) * 0.8,
-                vz: (Math.random() - 0.5) * 3,
-                radius: Math.random() * 3 + 1.5,
-                opacity: Math.random() * 0.6 + 0.3,
-                baseX: 0,
-                baseY: 0,
-                baseZ: 0,
-                phase: Math.random() * Math.PI * 2
-            });
-            // 保存初始位置用于波动效果
-            this.particles[i].baseX = this.particles[i].x;
-            this.particles[i].baseY = this.particles[i].y;
-            this.particles[i].baseZ = this.particles[i].z;
+
+    generateGalaxy(particleTexture) {
+        if (this.points !== null) {
+            this.points.geometry.dispose();
+            this.points.material.dispose();
+            this.scene.remove(this.points);
         }
+
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(CONFIG.count * 3);
+        const colors = new Float32Array(CONFIG.count * 3);
+        const scales = new Float32Array(CONFIG.count);
+        const randoms = new Float32Array(CONFIG.count * 3);
+
+        const colorInside = new THREE.Color(CONFIG.insideColor);
+        const colorMiddle = new THREE.Color(CONFIG.middleColor);
+        const colorOutside = new THREE.Color(CONFIG.outsideColor);
+
+        for (let i = 0; i < CONFIG.count; i++) {
+            const i3 = i * 3;
+
+            const radius = Math.random() * CONFIG.radius;
+            const spinAngle = radius * CONFIG.spin;
+            const branchAngle =
+                ((i % CONFIG.branches) / CONFIG.branches) * Math.PI * 2;
+
+            const randomX =
+                Math.pow(Math.random(), CONFIG.randomnessPower) *
+                (Math.random() < 0.5 ? 1 : -1) *
+                CONFIG.randomness *
+                radius;
+            const randomY =
+                Math.pow(Math.random(), CONFIG.randomnessPower) *
+                (Math.random() < 0.5 ? 1 : -1) *
+                CONFIG.randomness *
+                radius;
+            const randomZ =
+                Math.pow(Math.random(), CONFIG.randomnessPower) *
+                (Math.random() < 0.5 ? 1 : -1) *
+                CONFIG.randomness *
+                radius;
+
+            positions[i3] =
+                Math.cos(branchAngle + spinAngle) * radius + randomX;
+            positions[i3 + 1] = randomY * 0.8 + (Math.random() - 0.5) * 0.2;
+            positions[i3 + 2] =
+                Math.sin(branchAngle + spinAngle) * radius + randomZ;
+
+            const mixedColor = colorInside.clone();
+            if (radius < CONFIG.radius * 0.4) {
+                mixedColor.lerp(colorMiddle, radius / (CONFIG.radius * 0.4));
+            } else {
+                mixedColor.set(colorMiddle);
+                mixedColor.lerp(
+                    colorOutside,
+                    (radius - CONFIG.radius * 0.4) / (CONFIG.radius * 0.6)
+                );
+            }
+
+            colors[i3] = mixedColor.r;
+            colors[i3 + 1] = mixedColor.g;
+            colors[i3 + 2] = mixedColor.b;
+
+            scales[i] = Math.random();
+
+            randoms[i3] = Math.random();
+            randoms[i3 + 1] = Math.random();
+            randoms[i3 + 2] = Math.random();
+        }
+
+        geometry.setAttribute(
+            'position',
+            new THREE.BufferAttribute(positions, 3)
+        );
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        geometry.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
+        geometry.setAttribute(
+            'aRandom',
+            new THREE.BufferAttribute(randoms, 3)
+        );
+
+        const material = new THREE.PointsMaterial({
+            size: 0.03,
+            sizeAttenuation: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            vertexColors: true,
+            map: particleTexture,
+            transparent: true,
+            opacity: 0.9
+        });
+
+        // 自定义顶点着色器，支持 aScale
+        material.onBeforeCompile = shader => {
+            shader.vertexShader = shader.vertexShader.replace(
+                'uniform float size;',
+                'uniform float size;\nattribute float aScale;'
+            );
+            shader.vertexShader = shader.vertexShader.replace(
+                'gl_PointSize = size * ( scale / - mvPosition.z );',
+                'gl_PointSize = size * aScale * 2.5 * ( scale / - mvPosition.z );'
+            );
+        };
+
+        this.points = new THREE.Points(geometry, material);
+        this.scene.add(this.points);
     }
-    
+
+    generateBackgroundStars() {
+        const bgStarsGeo = new THREE.BufferGeometry();
+        const bgCount = 5000;
+        const bgPos = new Float32Array(bgCount * 3);
+
+        for (let i = 0; i < bgCount * 3; i++) {
+            bgPos[i] = (Math.random() - 0.5) * 100;
+        }
+
+        bgStarsGeo.setAttribute(
+            'position',
+            new THREE.BufferAttribute(bgPos, 3)
+        );
+
+        const bgStarsMat = new THREE.PointsMaterial({
+            size: 0.08,
+            color: 0x88ccff,
+            transparent: true,
+            opacity: 0.2,
+            sizeAttenuation: true,
+            depthWrite: false
+        });
+
+        this.bgStars = new THREE.Points(bgStarsGeo, bgStarsMat);
+        this.scene.add(this.bgStars);
+    }
+
     bindEvents() {
+        window.addEventListener('mousemove', e => {
+            this.mouseX = e.clientX - window.innerWidth / 2;
+            this.mouseY = e.clientY - window.innerHeight / 2;
+        });
+
+        window.addEventListener(
+            'wheel',
+            e => {
+                e.preventDefault();
+                this.zoomDistance += e.deltaY * 0.005;
+                this.zoomDistance = Math.max(
+                    3,
+                    Math.min(this.zoomDistance, 15)
+                );
+            },
+            { passive: false }
+        );
+
         window.addEventListener('resize', () => {
-            this.resize();
-        });
-        
-        window.addEventListener('mousemove', (e) => {
-            this.mouse.x = e.clientX;
-            this.mouse.y = e.clientY;
+            this.camera.aspect = window.innerWidth / window.innerHeight;
+            this.camera.updateProjectionMatrix();
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
         });
     }
-    
-    updateParticles() {
-        this.time += 0.01;
-        
-        for (let particle of this.particles) {
-            // 添加波动效果
-            const waveX = Math.sin(this.time + particle.phase) * 20;
-            const waveY = Math.cos(this.time + particle.phase * 0.7) * 20;
-            const waveZ = Math.sin(this.time * 0.5 + particle.phase) * 100;
-            
-            // 更新位置（包含波动）
-            particle.x = particle.baseX + waveX + particle.vx * this.time * 10;
-            particle.y = particle.baseY + waveY + particle.vy * this.time * 10;
-            particle.z = particle.baseZ + waveZ;
-            
-            // 边界检测和重置
-            if (particle.x < -100 || particle.x > this.canvas.width + 100) {
-                particle.vx *= -1;
-                particle.baseX = Math.max(0, Math.min(particle.baseX, this.canvas.width));
-            }
-            if (particle.y < -100 || particle.y > this.canvas.height + 100) {
-                particle.vy *= -1;
-                particle.baseY = Math.max(0, Math.min(particle.baseY, this.canvas.height));
-            }
-            if (particle.z < -500 || particle.z > 2000) {
-                particle.vz *= -1;
-                particle.baseZ = Math.max(0, Math.min(particle.baseZ, 1500));
-            }
-            
-            // 增强的鼠标交互
-            const dx = particle.x - this.mouse.x;
-            const dy = particle.y - this.mouse.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            
-            if (distance < 150) {
-                const force = (150 - distance) / 150;
-                const angle = Math.atan2(dy, dx);
-                particle.vx += Math.cos(angle) * force * 0.05;
-                particle.vy += Math.sin(angle) * force * 0.05;
-            }
-            
-            // 添加向心力效果（可选）
-            const centerDx = particle.x - this.centerX;
-            const centerDy = particle.y - this.centerY;
-            const centerDist = Math.sqrt(centerDx * centerDx + centerDy * centerDy);
-            if (centerDist > Math.min(this.canvas.width, this.canvas.height) * 0.6) {
-                particle.vx -= centerDx * 0.0001;
-                particle.vy -= centerDy * 0.0001;
-            }
-        }
-    }
-    
-    drawParticles() {
-        // 使用半透明清除，创建拖尾效果（更透明）
-        this.ctx.fillStyle = 'rgba(245, 246, 248, 0.05)';
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        
-        // 按z轴排序，先绘制远的
-        const sortedParticles = [...this.particles].sort((a, b) => b.z - a.z);
-        
-        // 先绘制所有连线（在粒子下方）
-        for (let i = 0; i < sortedParticles.length; i++) {
-            const p1 = sortedParticles[i];
-            for (let j = i + 1; j < sortedParticles.length; j++) {
-                const p2 = sortedParticles[j];
-                const dx = p1.x - p2.x;
-                const dy = p1.y - p2.y;
-                const dz = p1.z - p2.z;
-                const distance2D = Math.sqrt(dx * dx + dy * dy);
-                const distance3D = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                
-                if (distance2D < this.maxDistance && distance3D < 2000) {
-                    // 根据3D距离计算透明度
-                    const opacity = (1 - distance2D / this.maxDistance) * (1 - distance3D / 2000) * 0.4;
-                    const zFactor = 1 - Math.abs(dz) / 2000;
-                    const finalOpacity = opacity * zFactor;
-                    
-                    if (finalOpacity > 0.01) {
-                        // 根据z轴位置调整颜色
-                        const avgZ = (p1.z + p2.z) / 2;
-                        const zColor = Math.min(255, 45 + (avgZ / 1500) * 50);
-                        const r = Math.floor(zColor);
-                        const g = Math.floor(127 + (avgZ / 1500) * 30);
-                        const b = Math.floor(249);
-                        
-                        const lineGradient = this.ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
-                        lineGradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${finalOpacity})`);
-                        lineGradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${finalOpacity * 0.3})`);
-                        
-                        this.ctx.beginPath();
-                        this.ctx.moveTo(p1.x, p1.y);
-                        this.ctx.lineTo(p2.x, p2.y);
-                        this.ctx.strokeStyle = lineGradient;
-                        this.ctx.lineWidth = 1.5 * (1 - distance2D / this.maxDistance);
-                        this.ctx.stroke();
-                    }
-                }
-            }
-        }
-        
-        // 绘制粒子（在连线上方）
-        for (let i = 0; i < sortedParticles.length; i++) {
-            const p1 = sortedParticles[i];
-            
-            // 计算3D投影和深度
-            const depth = p1.z / 1500;
-            const scale = 0.3 + depth * 0.7;
-            const x = p1.x;
-            const y = p1.y;
-            const radius = p1.radius * scale;
-            
-            // 根据深度调整颜色和亮度
-            const brightness = 0.5 + depth * 0.5;
-            const r = Math.floor(45 * brightness);
-            const g = Math.floor((127 + depth * 50) * brightness);
-            const b = Math.floor(249 * brightness);
-            
-            // 绘制粒子光晕
-            const gradient = this.ctx.createRadialGradient(x, y, 0, x, y, radius * 2);
-            gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${p1.opacity * brightness})`);
-            gradient.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${p1.opacity * brightness * 0.5})`);
-            gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-            
-            this.ctx.beginPath();
-            this.ctx.arc(x, y, radius * 2, 0, Math.PI * 2);
-            this.ctx.fillStyle = gradient;
-            this.ctx.fill();
-            
-            // 绘制粒子核心
-            this.ctx.beginPath();
-            this.ctx.arc(x, y, radius * 0.6, 0, Math.PI * 2);
-            this.ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${p1.opacity * brightness * 1.2})`;
-            this.ctx.fill();
-            
-            // 添加高光效果
-            if (depth > 0.5) {
-                this.ctx.beginPath();
-                this.ctx.arc(x - radius * 0.3, y - radius * 0.3, radius * 0.3, 0, Math.PI * 2);
-                this.ctx.fillStyle = `rgba(255, 255, 255, ${p1.opacity * 0.3})`;
-                this.ctx.fill();
-            }
-        }
-    }
-    
+
     animate() {
-        this.updateParticles();
-        this.drawParticles();
+        const elapsedTime = this.clock.getElapsedTime();
+
+        if (this.points) {
+            this.points.rotation.y = elapsedTime * 0.08;
+            this.points.rotation.z = Math.sin(elapsedTime * 0.1) * 0.05;
+        }
+
+        this.targetX = this.mouseX * 0.0005;
+        this.targetY = this.mouseY * 0.0005;
+
+        this.camera.position.x +=
+            (this.targetX - this.camera.position.x) * 0.03;
+        this.camera.position.y +=
+            (-this.targetY + this.zoomDistance * 0.4 - this.camera.position.y) *
+            0.03;
+        this.camera.position.z +=
+            (this.zoomDistance - this.camera.position.z) * 0.05;
+
+        this.camera.lookAt(new THREE.Vector3(0, 0, 0));
+        this.renderer.render(this.scene, this.camera);
+
         this.animationId = requestAnimationFrame(() => this.animate());
     }
-    
+
     destroy() {
-        if (this.animationId) {
-            cancelAnimationFrame(this.animationId);
+        if (this.animationId) cancelAnimationFrame(this.animationId);
+
+        if (this.points) {
+            this.points.geometry.dispose();
+            this.points.material.dispose();
+            this.scene.remove(this.points);
+        }
+
+        if (this.bgStars) {
+            this.bgStars.geometry.dispose();
+            this.bgStars.material.dispose();
+            this.scene.remove(this.bgStars);
+        }
+
+        if (this.renderer) {
+            this.renderer.dispose();
+            this.renderer = null;
         }
     }
 }
 
-// 页面加载完成后初始化
-document.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('particles-canvas')) {
-        window.particles3D = new Particles3D('particles-canvas');
-    }
-});
+let galaxyInstance = null;
 
+function initGalaxyBackground() {
+    if (typeof THREE === 'undefined') {
+        console.warn('[Galaxy Background] Three.js not loaded, waiting...');
+        setTimeout(initGalaxyBackground, 100);
+        return;
+    }
+
+    const canvas = document.getElementById('particles-canvas');
+    if (!canvas) {
+        console.warn('[Galaxy Background] Canvas not found');
+        return;
+    }
+
+    if (galaxyInstance) galaxyInstance.destroy();
+
+    galaxyInstance = new GalaxyBackground('particles-canvas');
+    console.log('[Galaxy Background] ✅ Initialized');
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(initGalaxyBackground, 100);
+    });
+} else {
+    setTimeout(initGalaxyBackground, 100);
+}
+
+export { GalaxyBackground, initGalaxyBackground };
 

@@ -61,7 +61,10 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+    <!-- Three.js and GSAP for 3D particle effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script type="module" src="{{ url_for('static', filename='js/particles.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/search-history.js') }}"></script>
     <script>
