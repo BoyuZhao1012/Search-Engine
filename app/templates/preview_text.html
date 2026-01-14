@@ -8,7 +8,7 @@
 </head>
 <body class="search-results-page">
     <canvas id="particles-canvas"></canvas>
-    <a href="javascript:void(0);" class="back-home-button" onclick="if (document.referrer) { window.history.back(); } else { window.location.href='{{ url_for('index') }}'; }">← 返回</a>
+    <a href="javascript:void(0);" class="back-home-button" onclick="(function(){const p=new URLSearchParams(window.location.search);const from=p.get('from');const backUrl=(from==='ai_search')?'/ai-search':'{{ url_for('index') }}';if(window.history.length>1){window.history.back();}else{window.location.href=backUrl;}})()">← 返回</a>
     <img src="{{ url_for('static', filename='images/校徽_ustc校徽 科大蓝.svg') }}" alt="USTC" class="ustc-badge">
     <div class="container">
         <div class="preview-container">
@@ -16,7 +16,7 @@
                 <h1>{{ file_name }}</h1>
                 <div class="preview-actions">
                     <a href="{{ url_for('download_file', file_path=file_path.replace('/', '|')) }}">下载文件</a>
-                    <a href="javascript:void(0);" onclick="if (document.referrer) { window.history.back(); } else { window.location.href='{{ url_for('index') }}'; }">返回</a>
+                    <a href="javascript:void(0);" onclick="(function(){const p=new URLSearchParams(window.location.search);const from=p.get('from');const backUrl=(from==='ai_search')?'/ai-search':'{{ url_for('index') }}';if(window.history.length>1){window.history.back();}else{window.location.href=backUrl;}})()">返回</a>
                 </div>
             </div>
             <div class="preview-content">{{ content }}</div>

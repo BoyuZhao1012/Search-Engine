@@ -298,7 +298,7 @@
                     ${documents.map(doc => {
                         if (!doc.hdfs_path) return '';
                         const safePath = doc.hdfs_path.replace(/\//g, '|');
-                        const previewUrl = `/preview/${encodeURIComponent(safePath)}`;
+                        const previewUrl = `/preview/${encodeURIComponent(safePath)}?from=ai_search`;
                         return `
                             <div class="document-item">
                                 <a href="${previewUrl}" target="_blank" class="document-link">
@@ -343,7 +343,7 @@
                         ${documents.map(doc => {
                             if (!doc.hdfs_path) return '';
                             const safePath = doc.hdfs_path.replace(/\//g, '|');
-                            const previewUrl = `/preview/${encodeURIComponent(safePath)}`;
+                            const previewUrl = `/preview/${encodeURIComponent(safePath)}?from=ai_search`;
                             return `
                                 <div class="document-item">
                                     <a href="${previewUrl}" target="_blank" class="document-link">
