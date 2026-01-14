@@ -132,8 +132,7 @@
         const query = chatInput.value.trim();
         if (!query) return;
         
-        // 禁用输入
-        chatInput.disabled = true;
+        // 不禁用输入框：允许像 ChatGPT 一样在 AI 输出时继续打字
         sendButton.disabled = true;
         stopButton.disabled = false;
         
@@ -161,8 +160,6 @@
             currentStreamController = null;
             stopButton.disabled = true;
 
-            // 恢复输入
-            chatInput.disabled = false;
             chatInput.focus();
         }
     }
@@ -243,32 +240,35 @@
                 content: accumulated
             });
 
-            // 第二步：调用轻量文档接口，获取 documents，并附加到同一条 AI 消息下方
-            try {
-                const metaResp = await fetch('/api/ai/docs', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        query: query,
-                        top_k: 10
-                    })
-                });
+            // 第二步：调用轻量文档接口拿 documents，并附加到同一条 AI 消息下方。
+            // 关键：不要 await 阻塞输入解锁（否则文档接口慢会导致“AI已输出完但还不能打字”）。
+            (async () => {
+                try {
+                    const metaResp = await fetch('/api/ai/docs', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            query: query,
+                            top_k: 10
+                        })
+                    });
 
-                const metaData = await metaResp.json();
-                if (metaResp.ok && metaData && metaData.success) {
-                    const documents = metaData.documents || [];
-                    const sources = documents.map(doc => doc.file_name || '').filter(Boolean);
+                    const metaData = await metaResp.json();
+                    if (metaResp.ok && metaData && metaData.success) {
+                        const documents = metaData.documents || [];
+                        const sources = documents.map(doc => doc.file_name || '').filter(Boolean);
 
-                    if ((sources.length > 0 || documents.length > 0) && aiMessageDiv) {
-                        appendSourcesAndDocuments(aiMessageDiv, sources, documents);
-                        scrollToBottom();
+                        if ((sources.length > 0 || documents.length > 0) && aiMessageDiv) {
+                            appendSourcesAndDocuments(aiMessageDiv, sources, documents);
+                            scrollToBottom();
+                        }
                     }
+                } catch (e) {
+                    console.error('附加文档信息失败:', e);
                 }
-            } catch (e) {
-                console.error('附加文档信息失败:', e);
-            }
+            })();
         } catch (error) {
             if (error.name === 'AbortError') {
                 // 用户主动停止：静默处理，只保留已经生成的部分
@@ -286,19 +286,10 @@
         const contentDiv = aiMessageDiv.querySelector('.message-content');
         if (!contentDiv) return;
 
+        // 只展示一次文档列表：不再单独渲染“纯文字来源列表”，
+        // 避免同一个文档先出现名字、后出现可点击链接的重复。
         let sourcesHtml = '';
-        if (sources && sources.length > 0) {
-            sourcesHtml = `
-                <div class="message-sources">
-                    <div class="sources-title">📎 参考来源：</div>
-                    <div class="sources-list">
-                        ${sources.map((source, index) =>
-                            `<div class="source-item">${index + 1}. ${escapeHtml(source)}</div>`
-                        ).join('')}
-                    </div>
-                </div>
-            `;
-        }
+        // 保留 sources 参数以兼容，但这里不单独渲染。
 
         let documentsHtml = '';
         if (documents && documents.length > 0) {
@@ -342,19 +333,8 @@
             `;
         } else {
             // AI消息
+            // 只展示带链接的文档列表，不再单独渲染“参考来源”纯文字列表，避免重复。
             let sourcesHtml = '';
-            if (sources && sources.length > 0) {
-                sourcesHtml = `
-                    <div class="message-sources">
-                        <div class="sources-title">📎 参考来源：</div>
-                        <div class="sources-list">
-                            ${sources.map((source, index) => 
-                                `<div class="source-item">${index + 1}. ${escapeHtml(source)}</div>`
-                            ).join('')}
-                        </div>
-                    </div>
-                `;
-            }
             
             let documentsHtml = '';
             if (documents && documents.length > 0) {

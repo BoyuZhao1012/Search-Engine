@@ -42,7 +42,23 @@ def _get_embedding_model() -> SentenceTransformer:
     global _embedding_model
     if _embedding_model is None:
         model_name = os.getenv("LOCAL_EMBEDDING_MODEL", "BAAI/bge-small-zh-v1.5")
-        _embedding_model = SentenceTransformer(model_name, trust_remote_code=True)
+        # 离线优先：默认不允许联网下载模型，避免在无外网/无 DNS 的环境里长时间重试导致请求阻塞。
+        # 如确实需要联网下载，可设置环境变量 ALLOW_HF_DOWNLOAD=1。
+        allow_download = os.getenv("ALLOW_HF_DOWNLOAD", "").strip() in ("1", "true", "True", "yes", "YES")
+        try:
+            _embedding_model = SentenceTransformer(
+                model_name,
+                trust_remote_code=True,
+                local_files_only=not allow_download,
+            )
+        except Exception as e:
+            if allow_download:
+                raise
+            # 离线模式且本地没模型：快速失败，让上层直接回退到 keyword 检索
+            raise RuntimeError(
+                f"Embedding 模型未在本地就绪（{model_name}），且当前为离线模式。"
+                f"如需联网下载，请设置 ALLOW_HF_DOWNLOAD=1。原始错误: {e}"
+            )
     return _embedding_model
 
 

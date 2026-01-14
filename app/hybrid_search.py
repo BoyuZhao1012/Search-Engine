@@ -90,7 +90,8 @@ def hybrid_search(
     query = query.strip()
 
     if mode is None:
-        mode = os.getenv("HYBRID_SEARCH_MODE", "hybrid")
+        # 默认使用 keyword，避免在未准备好向量模型/离线环境下阻塞请求
+        mode = os.getenv("HYBRID_SEARCH_MODE", "keyword")
     mode = mode.lower()
 
     # ---------- 只关键词模式：直接走原有 search_documents ----------
@@ -100,7 +101,11 @@ def hybrid_search(
 
     # ---------- 只向量模式：聚合 chunk -> 文档 ----------
     if mode == "vector":
-        chunk_results = vector_search(query, top_k=top_k * 3)
+        try:
+            chunk_results = vector_search(query, top_k=top_k * 3)
+        except Exception:
+            # 向量检索不可用（如离线无法加载模型/索引缺失）→ 直接降级为空
+            return []
         vec_doc_scores = _aggregate_vector_scores(chunk_results)
         if not vec_doc_scores:
             return []
@@ -132,7 +137,11 @@ def hybrid_search(
 
     # 2) 向量检索（chunk 级）
     vec_top_n = max(top_k * 3, top_k)
-    chunk_results = vector_search(query, top_k=vec_top_n)
+    try:
+        chunk_results = vector_search(query, top_k=vec_top_n)
+    except Exception:
+        # 向量检索不可用（如离线无法加载模型/索引缺失）→ 退化为纯关键词检索
+        chunk_results = []
 
     # 3) 将 chunk 结果聚合到文档级
     vec_doc_scores = _aggregate_vector_scores(chunk_results)

@@ -1472,11 +1472,12 @@ body.ai-search-page {
     left: 0;
     right: 0;
     /* 更透明：避免底部出现“黑边”，让星空透出 */
-    background: rgba(0, 0, 0, 0.14);
-    border-top: 1px solid rgba(15, 23, 42, 0.8);
+    background: transparent;
+    border-top: none;
     padding: 16px 24px;
     z-index: 1000;
-    backdrop-filter: blur(10px);
+    /* 去掉整条模糊遮罩，否则会形成“模糊黑边” */
+    backdrop-filter: none;
 }
 
 .chat-input-wrapper {

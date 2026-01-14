@@ -38,7 +38,9 @@ class GalaxyBackground {
         this.mouseY = 0;
         this.targetX = 0;
         this.targetY = 0;
-        this.zoomDistance = 8;
+        // AI 搜索页默认使用最近距离（最大缩放），其他页面保持默认距离
+        const isAiSearchPage = document.body.classList.contains('ai-search-page');
+        this.zoomDistance = isAiSearchPage ? 3 : 8;
         this._lastW = 0;
         this._lastH = 0;
 
@@ -77,7 +79,8 @@ class GalaxyBackground {
             0.1,
             100
         );
-        this.camera.position.set(0, 4, 8);
+        // 相机初始位置根据 zoomDistance 设置，AI 搜索页默认最近距离
+        this.camera.position.set(0, this.zoomDistance * 0.4, this.zoomDistance);
 
         this.renderer = new THREE.WebGLRenderer({
             canvas: this.canvas,
@@ -227,11 +230,23 @@ class GalaxyBackground {
 
     generateBackgroundStars() {
         const bgStarsGeo = new THREE.BufferGeometry();
-        const bgCount = 5000;
+        // 远景背景星：用于“铺满全屏”，避免上下区域显得空/黑
+        const bgCount = 45000;
         const bgPos = new Float32Array(bgCount * 3);
 
-        for (let i = 0; i < bgCount * 3; i++) {
-            bgPos[i] = (Math.random() - 0.5) * 100;
+        // 更均匀的球壳分布：让星点在视野内更“铺开”
+        for (let i = 0; i < bgCount; i++) {
+            const i3 = i * 3;
+            const u = Math.random();
+            const v = Math.random();
+            const theta = 2 * Math.PI * u;
+            const phi = Math.acos(2 * v - 1);
+            // 半径范围：包住整个相机视野
+            const r = 35 + Math.random() * 85;
+
+            bgPos[i3] = r * Math.sin(phi) * Math.cos(theta);
+            bgPos[i3 + 1] = r * Math.cos(phi);
+            bgPos[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
         }
 
         bgStarsGeo.setAttribute(
@@ -240,10 +255,10 @@ class GalaxyBackground {
         );
 
         const bgStarsMat = new THREE.PointsMaterial({
-            size: 0.08,
+            size: 0.06,
             color: 0x88ccff,
             transparent: true,
-            opacity: 0.2,
+            opacity: 0.38,
             sizeAttenuation: true,
             depthWrite: false
         });
@@ -261,6 +276,19 @@ class GalaxyBackground {
         window.addEventListener(
             'wheel',
             e => {
+                // 如果滚轮发生在 AI 对话区域/滚动容器内，交给页面本身处理滚动，不做星空缩放
+                const target = e.target;
+                if (
+                    target &&
+                    target.closest &&
+                    target.closest(
+                        '.ai-chat-container, .chat-messages, .chat-input-container'
+                    )
+                ) {
+                    return;
+                }
+
+                // 其他区域（纯背景上）才作为星空缩放交互
                 e.preventDefault();
                 this.zoomDistance += e.deltaY * 0.005;
                 this.zoomDistance = Math.max(
