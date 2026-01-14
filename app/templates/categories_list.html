@@ -17,7 +17,7 @@
         </header>
 
         <div class="back-link" style="margin-bottom: 20px;">
-            <a href="{{ url_for('index') }}">← 返回首页</a>
+            <a href="javascript:void(0);" onclick="if (document.referrer) { window.history.back(); } else { window.location.href='{{ url_for('index') }}'; }">← 返回</a>
         </div>
 
         <div class="info-section">

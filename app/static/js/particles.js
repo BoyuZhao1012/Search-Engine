@@ -39,8 +39,30 @@ class GalaxyBackground {
         this.targetX = 0;
         this.targetY = 0;
         this.zoomDistance = 8;
+        this._lastW = 0;
+        this._lastH = 0;
 
         this.init();
+    }
+
+    resizeToCanvas() {
+        if (!this.canvas || !this.renderer || !this.camera) return;
+
+        // 以 canvas 的实际展示尺寸为准（避免某些页面布局/缩放导致 window.innerHeight 不一致）
+        const rect = this.canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width));
+        const h = Math.max(1, Math.round(rect.height));
+
+        if (w === this._lastW && h === this._lastH) return;
+        this._lastW = w;
+        this._lastH = h;
+
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        // 第三个参数 false：不改 style，只改 drawing buffer，避免抖动
+        this.renderer.setSize(w, h, false);
     }
 
     init() {
@@ -63,8 +85,11 @@ class GalaxyBackground {
             powerPreference: 'high-performance',
             alpha: true
         });
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        // 先用 viewport 初始化一次，随后立刻按 canvas 实际尺寸校准
+        this.renderer.setSize(window.innerWidth, window.innerHeight, false);
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        // 下一帧再校准一次，确保 CSS 布局完成后尺寸正确
+        requestAnimationFrame(() => this.resizeToCanvas());
 
         const particleTexture = this.createGlowingParticleTexture();
         this.generateGalaxy(particleTexture);
@@ -247,18 +272,20 @@ class GalaxyBackground {
         );
 
         window.addEventListener('resize', () => {
-            this.camera.aspect = window.innerWidth / window.innerHeight;
-            this.camera.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            this.resizeToCanvas();
         });
     }
 
     animate() {
+        // 防止某些页面出现“上下黑边”：每帧都检查一次尺寸变化
+        this.resizeToCanvas();
+
         const elapsedTime = this.clock.getElapsedTime();
 
         if (this.points) {
-            this.points.rotation.y = elapsedTime * 0.08;
-            this.points.rotation.z = Math.sin(elapsedTime * 0.1) * 0.05;
+            // 提高旋转与轻微摆动频率，让星空动感更强
+            this.points.rotation.y = elapsedTime * 0.18;
+            this.points.rotation.z = Math.sin(elapsedTime * 0.22) * 0.08;
         }
 
         this.targetX = this.mouseX * 0.0005;
